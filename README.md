@@ -119,7 +119,7 @@
 
 - **颜色**：`client.js` 顶部有两张表（`LIGHT` / `DARK`），改完刷新即可。
 - **字号与个别组件**：同一文件下面的样式表字符串，按组件注释找对应那几行。
-- **改完**跑一次 `node test/smoke.mjs`，CI 跑的也是这一条。
+- **改完**跑一次 `npm test`（冒烟 + 公开文档守卫），CI 跑的也是这一条；发版前跑 `node tools/check-public-docs.mjs`。
 - 版本变化见 `CHANGELOG.md`；当初为什么这么做、踩过哪些坑见 `docs/决策记录.md`。
 
 ## 许可

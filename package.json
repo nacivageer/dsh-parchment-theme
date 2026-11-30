@@ -40,7 +40,7 @@
     "dsh": ">=0.2.2-rc.1"
   },
   "scripts": {
-    "test": "node test/smoke.mjs"
+    "test": "node test/smoke.mjs && node tools/check-public-docs.mjs"
   },
   "keywords": [
     "dsh",
