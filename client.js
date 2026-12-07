@@ -423,27 +423,26 @@ body:not([data-ds-dark-theme]){--dsw-alias-file-diff-added-marker:#2f6b3a;--dsw-
 body:not([data-ds-dark-theme]) [class*="0cITKW_text"]{color:#17110b}
 /* Code fences: the shipped fill sat almost on the paper; use the raised card
    surface and a visible 1px frame in both palettes. The fence is keyed by its
-   banner attribute rather than the CSS-module hash (0.2.2 moved it from 7gxqk to
-   kjs70): only the fenced block carries [data-code-block-banner]. */
-body:not([data-ds-dark-theme]) [class*="_block_"]:has([data-code-block-banner]),
-body:not([data-ds-dark-theme]) [class*="_card_1mqf1_1"],
-body:not([data-ds-dark-theme]) [class*="_block_15hvo_1"],
-body:not([data-ds-dark-theme]) [class*="_block_74wpx_1"]{border:1px solid #9d8f79;box-sizing:border-box}
-body[data-ds-dark-theme] [class*="_block_"]:has([data-code-block-banner]),
-body[data-ds-dark-theme] [class*="_card_1mqf1_1"],
-body[data-ds-dark-theme] [class*="_block_15hvo_1"],
-body[data-ds-dark-theme] [class*="_block_74wpx_1"]{border:1px solid #665646;box-sizing:border-box}
+   banner attribute rather than the CSS-module hash: only the fenced block
+   carries [data-code-block-banner]. 0.2.3 renamed the app's CSS-module classes
+   from _block_<hash>_<line> to <hash>_block; the local-name match is written
+   without the trailing underscore so both spellings find the same block. */
+body:not([data-ds-dark-theme]) [class*="_block"]:has([data-code-block-banner]){border:1px solid #9d8f79;box-sizing:border-box}
+body[data-ds-dark-theme] [class*="_block"]:has([data-code-block-banner]){border:1px solid #665646;box-sizing:border-box}
 /* Code fences use the user's serif pairing: 猫啃网故障宋 for the banner,
-   寒蝉活宋体_復 for the body. Sizes are picked for the DSH scale (not PS pt). */
+   寒蝉活宋体_復 for the body. Sizes are picked for the DSH scale (not PS pt).
+   The banner wrapper carries the attribute, but its infostring/language/title
+   children set their own code font, so style them through the attribute too;
+   the old per-hash aliases no longer match 0.2.3. */
 body [data-code-block-banner],
-body [class*="_infostring_"],
-body [class*="_language_1mqf1_30"],
-body [class*="_title_1mqf1_36"]{font-family:"猫啃网故障宋","MaokenGlitchSerif","Maoken Glitch Serif","寒蝉活宋体_復",serif;font-size:20px;line-height:28px;font-weight:400;font-style:italic;letter-spacing:.02em}
-body [class*="_block_"]:has([data-code-block-banner]) :where(pre){font-family:var(--dsh-font-family-code, "寒蝉活宋体_復"),"寒蝉活宋体_復","思源宋体 CN",serif;font-size:16px;line-height:1.8;font-style:italic}
-body [class*="_block_"]:has([data-code-block-banner]) :where(pre) code{font:inherit}
+body [data-code-block-banner] [class*="infostring"],
+body [data-code-block-banner] [class*="language"],
+body [data-code-block-banner] [class*="title"]{font-family:"猫啃网故障宋","MaokenGlitchSerif","Maoken Glitch Serif","寒蝉活宋体_復",serif;font-size:20px;line-height:28px;font-weight:400;font-style:italic;letter-spacing:.02em}
+body [class*="_block"]:has([data-code-block-banner]) :where(pre){font-family:var(--dsh-font-family-code, "寒蝉活宋体_復"),"寒蝉活宋体_復","思源宋体 CN",serif;font-size:16px;line-height:1.8;font-style:italic}
+body [class*="_block"]:has([data-code-block-banner]) :where(pre) code{font:inherit}
 /* Settings → 代码块斜体. The attribute is only written while the switch is off,
    so italic stays the shipped look and upright is the opt-out. */
-html[data-parchment-upright-code] body [class*="_block_"]:has([data-code-block-banner]) :where(pre){font-style:normal}
+html[data-parchment-upright-code] body [class*="_block"]:has([data-code-block-banner]) :where(pre){font-style:normal}
 [class*="_projectRow"]{height:40px;background:#b1a791;border-radius:8px}
 [class*="_projectRow"]:hover{background:#aaa18a}
 [class*="_projectRow"] [class*="_title"]{font-size:18px;line-height:26px;font-family:"思源宋体 CN SemiBold","思源宋体 CN Medium",serif;font-weight:600}
@@ -589,15 +588,17 @@ body[data-ds-dark-theme] [class*="AnXs9G_panel"]{--dsw-alias-border-l2:#e2dacc40
    composer input: raised-paper fill plus its soft outer elevation. Hover,
    open and disabled states keep their own treatment. */
 body [class*="AnXs9G_panel"] button[aria-haspopup]:not(:disabled),
-body [class*="AnXs9G_panel"] button[class*="_outline_1ulci_56"]:not(:disabled),
+body [class*="AnXs9G_panel"] button[class*="_outline"]:not(:disabled),
 body [class*="AnXs9G_panel"] button[class*="themeCube"]:not([class*="selected"]):not(:disabled){box-shadow:var(--dsw-elevation-soft);--dsw-elevation-stroke-color:var(--dsw-alias-border-l2)}
 body [class*="AnXs9G_panel"] button[aria-haspopup]:not(:disabled):not(:hover):not(:active):not([aria-expanded="true"]),
-body [class*="AnXs9G_panel"] button[class*="_outline_1ulci_56"]:not(:disabled):not(:hover):not(:active),
+body [class*="AnXs9G_panel"] button[class*="_outline"]:not(:disabled):not(:hover):not(:active),
 body [class*="AnXs9G_panel"] button[class*="themeCube"]:not([class*="selected"]):not(:disabled):not(:hover):not(:active){background:var(--dsw-specific-input-major);border-color:transparent}
 /* Custom action buttons (e.g. 编辑快捷键) and the font-size stepper do not use
-   the primitives outline/haspopup classes; give them the same raised surface. */
-body [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary_"]):not([class*="_ghost_"]):not([class*="_toolbar_"]):not([class*="_icon_"]):not([class*="_outline_"]):not([class*="navCell"]):not([class*="close"]):not(:disabled){box-shadow:var(--dsw-elevation-soft);--dsw-elevation-stroke-color:var(--dsw-alias-border-l2)}
-body [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary_"]):not([class*="_ghost_"]):not([class*="_toolbar_"]):not([class*="_icon_"]):not([class*="_outline_"]):not([class*="navCell"]):not([class*="close"]):not(:disabled):not(:hover):not(:active):not([aria-expanded="true"]){background:var(--dsw-specific-input-major);border-color:transparent}
+   the primitives outline/haspopup classes; give them the same raised surface.
+   0.2.3 renamed the primitives button classes to <hash>_button/_primary/_ghost/
+   _toolbar/_icon/_outline, so these exclusions match the local name only. */
+body [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary"]):not([class*="_ghost"]):not([class*="_toolbar"]):not([class*="_icon"]):not([class*="_outline"]):not([class*="navCell"]):not([class*="close"]):not(:disabled){box-shadow:var(--dsw-elevation-soft);--dsw-elevation-stroke-color:var(--dsw-alias-border-l2)}
+body [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary"]):not([class*="_ghost"]):not([class*="_toolbar"]):not([class*="_icon"]):not([class*="_outline"]):not([class*="navCell"]):not([class*="close"]):not(:disabled):not(:hover):not(:active):not([aria-expanded="true"]){background:var(--dsw-specific-input-major);border-color:transparent}
 body [class*="AnXs9G_panel"] [class*="_stepper"]{background:var(--dsw-specific-input-major);box-shadow:var(--dsw-elevation-soft);--dsw-elevation-stroke-color:var(--dsw-alias-border-l2)}
 /* The font-size control wraps stepper + unit + expander; paint the wrapper so
    the whole control reads as one input instead of only the number box. */
@@ -606,9 +607,9 @@ body [class*="AnXs9G_panel"] [class$="_control"] [class*="_stepper"]{background:
 /* Dark Settings follow the user's fig3: lighter warm control surfaces, no glow. */
 body[data-ds-dark-theme] [class*="AnXs9G_panel"]{--dsw-specific-input-major:#554c44}
 body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[aria-haspopup]:not(:disabled),
-body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[class*="_outline_1ulci_56"]:not(:disabled),
+body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[class*="_outline"]:not(:disabled),
 body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[class*="themeCube"]:not([class*="selected"]):not(:disabled),
-body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary_"]):not([class*="_ghost_"]):not([class*="_toolbar_"]):not([class*="_icon_"]):not([class*="_outline_"]):not([class*="navCell"]):not([class*="close"]):not(:disabled),
+body[data-ds-dark-theme] [class*="AnXs9G_panel"] button[class*="_button"]:not([class*="_primary"]):not([class*="_ghost"]):not([class*="_toolbar"]):not([class*="_icon"]):not([class*="_outline"]):not([class*="navCell"]):not([class*="close"]):not(:disabled),
 body[data-ds-dark-theme] [class*="AnXs9G_panel"] [class*="_stepper"],
 body[data-ds-dark-theme] [class*="AnXs9G_panel"] [class$="_control"],
 body[data-ds-dark-theme] [class*="AnXs9G_panel"] [class~="Wsg8iW_card"]:not([class~="Wsg8iW_cardActive"]):not([class~="Wsg8iW_cardBroken"]),
@@ -720,15 +721,18 @@ body [class*="wtg9ga_moreMenu"] [role="menuitem"] [class*="_itemIcon"] svg{width
    warm tint: a beige card collided with the idle-status dot and read as noise
    next to the paper. Light = grey-blue bar with navy ink, dark = brown bar with
    gold ink. 0.2.2 replaced the card's own --dsw-hovercard-bg with the palette
-   variable --dsw-alias-hovercard-bg, so the surface is keyed off the content the
-   card hosts — a hashed class would go stale on the next build and silently drop
-   back to the stock dark bubble. */
-body:not([data-ds-dark-theme]) [class*="_card_"]:has([class*="hoverContent"]){--dsw-alias-hovercard-bg:#8e979b;--dsw-alias-hovercard-label-primary:#26333a;--dsw-alias-hovercard-label-secondary:#2f3d45;--dsw-alias-hovercard-label-tertiary:#2f3d45;border:1px solid #77848a}
+   variable --dsw-alias-hovercard-bg. 0.2.3 then renamed the wrapper from
+   _card_<hash>_<line> to <hash>_card, which killed the old hashed-wrapper
+   match and dropped the surface back to the stock dark bubble while the ink
+   rules below still applied — dark navy on dark. Key the surface off the element
+   the card wraps instead: HoverCard puts its content div directly inside the
+   card, so the hashed wrapper class is not needed at all. */
+body:not([data-ds-dark-theme]) div:has(> [class*="hoverContent"]){--dsw-alias-hovercard-bg:#8e979b;--dsw-alias-hovercard-label-primary:#26333a;--dsw-alias-hovercard-label-secondary:#2f3d45;--dsw-alias-hovercard-label-tertiary:#2f3d45;border:1px solid #77848a}
 body:not([data-ds-dark-theme]) [class*="hoverContent"] [class*="hoverTitle"]{color:#26333a}
 body:not([data-ds-dark-theme]) [class*="hoverContent"] [class*="hoverPath"],
 body:not([data-ds-dark-theme]) [class*="hoverContent"] [class*="hoverTime"],
 body:not([data-ds-dark-theme]) [class*="hoverContent"] [class*="hoverStatus"]{color:#2f3d45}
-body[data-ds-dark-theme] [class*="_card_"]:has([class*="hoverContent"]){--dsw-alias-hovercard-bg:#5b4a2a;--dsw-alias-hovercard-label-primary:#e7c17b;--dsw-alias-hovercard-label-secondary:#d3ad6b;--dsw-alias-hovercard-label-tertiary:#d3ad6b;border:1px solid #6d5834}
+body[data-ds-dark-theme] div:has(> [class*="hoverContent"]){--dsw-alias-hovercard-bg:#5b4a2a;--dsw-alias-hovercard-label-primary:#e7c17b;--dsw-alias-hovercard-label-secondary:#d3ad6b;--dsw-alias-hovercard-label-tertiary:#d3ad6b;border:1px solid #6d5834}
 body[data-ds-dark-theme] [class*="hoverContent"] [class*="hoverTitle"]{color:#e7c17b}
 body[data-ds-dark-theme] [class*="hoverContent"] [class*="hoverPath"],
 body[data-ds-dark-theme] [class*="hoverContent"] [class*="hoverTime"],
@@ -809,15 +813,15 @@ body[data-ds-dark-theme] [class*="HOHHba_preview"],
 body[data-ds-dark-theme] [class*="_0cITKW_root"]{background:#332c24}
 /* The expanded diff is a HoverCard preview, not the card itself: its own
    _preview_* surface used bg-layer-1 and stayed grey in light mode. 0.2.2
-   renamed the hashed class to l6gf9; the hash stays for the shipped component
-   and the business attribute (data-changes-hover-preview, added by the app and
-   not a build hash) keeps the next build from bringing the grey sheet back.
+   renamed the hashed class to l6gf9 and 0.2.3 changed the module naming to
+   <hash>_preview, which made [class*="_preview_"] miss again. The business
+   attribute (data-changes-hover-preview, added by the app and not a build
+   hash) sits on the preview content; HoverCard puts that content directly
+   inside its card, so the card is the direct parent and needs no wrapper class.
    The preview content does not always carry [data-changed-files], so style
    the preview surface directly instead of gating on the card attribute. */
-body [class*="_preview_l6gf9_51"],
-body [class*="_preview_"]:has([data-changes-hover-preview]){background:#d2ccc2}
-body[data-ds-dark-theme] [class*="_preview_l6gf9_51"],
-body[data-ds-dark-theme] [class*="_preview_"]:has([data-changes-hover-preview]){background:#332c24}
+body div:has(> [data-changes-hover-preview]){background:#d2ccc2}
+body[data-ds-dark-theme] div:has(> [data-changes-hover-preview]){background:#332c24}
 /* Changed-files card: the shipped 10–13px ranks read as fine print next to the
    18px content, so every rank inside the card goes up one step. */
 body [class*="HOHHba_card"] [class*="HOHHba_title"]{font-size:15px;line-height:22px}
@@ -1015,19 +1019,19 @@ body:not(:has([class*="AnXs9G_panel"])) [class~="nUhMVa_footActions"] [class~="n
    14/20 labels and an 18px check. */
 body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_head"] button:not([class~="nUhMVa_tab"]):not([data-chip]){font-size:18px;line-height:27px;min-height:34px}
 /* 筛选 sits in the sticky head's search row, not in nUhMVa_head. The Menu wrapper
-   (a _root_-style box) sits between the row and the button, so a direct-child
+   (a <hash>_root box) sits between the row and the button, so a direct-child
    selector misses it; the trigger is reached by aria-haspopup or through that
    wrapper. The search box's own clear button is neither, so it keeps its size. */
 body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_tabSearchRow"] button[aria-haspopup],
-body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_tabSearchRow"] > [class*="_root_"] > button,
+body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_tabSearchRow"] > [class*="_root"] > button,
 body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_tabSearchRow"] > button:not([data-chip]){font-size:18px;line-height:27px;min-height:34px}
 /* 主题 / 收藏 mount the same FilterMenu in their own toolbar, next to the fullscreen
    toggle, so both pages need the statement against that container too. */
 body:not(:has([class*="AnXs9G_panel"])) [class*="nUhMVa_themeToolbarActions"] button{font-size:18px;line-height:27px;min-height:34px}
 body:not(:has([class*="AnXs9G_panel"])) [data-chip="1"]{font-size:16px;line-height:22px}
-body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label_"]) [role="menuitem"]{font-size:16px;line-height:22px;min-height:38px}
-body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label_"]) [class*="_label_"]{font-size:14px;line-height:20px;color:var(--dsw-alias-label-secondary)}
-body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label_"]) [class*="_check_"]{width:18px;height:18px}
+body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label"]:not([class*="itemLabel"])) [role="menuitem"]{font-size:16px;line-height:22px;min-height:38px}
+body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label"]:not([class*="itemLabel"])) [class*="_label"]:not([class*="itemLabel"]){font-size:14px;line-height:20px;color:var(--dsw-alias-label-secondary)}
+body:not(:has([class*="AnXs9G_panel"])) [role="menu"]:has([class*="_label"]:not([class*="itemLabel"])) [class*="_check"]:not([class*="checkbox"]){width:18px;height:18px}
 /* 高级 (备份与恢复 / 诊断): the same two ranks inside the cards, and the card
    grows to hold them. The fields were on bg-layer-3, which is DARKER than the
    card fill — on paper that reads as one muddy block, so the input surface moves

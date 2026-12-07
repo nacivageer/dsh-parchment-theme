@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.29 — 2026-12-07
+
+DSH 0.2.3-alpha.4 适配：app 侧 CSS Module 的类名从 `_<local>_<hash>_<line>` 改成了 `<hash>_<local>`，主题里一批带尾随下划线的选择器静默失效。
+
+- **侧栏工作区 HoverCard**：卡面不再命中 `_card_`，出厂的深灰 `#2c2c2e` 上压着主题的深墨，看起来像「深底深字」。改为按内容 div 的直接父级 `div:has(> [class*="hoverContent"])` 定位：浅色恢复 `#8e979b` + 深墨，深色 `#5b4a2a` + 金墨。
+- **同批修复**：代码块边框/字体（`[class*="_block"]` + banner 属性）、设置面板 primitives 按钮的 variant 排除、市场筛选菜单的 `_label`/`_check`/`_root`、diff 预览卡面（`data-changes-hover-preview` 的直接父级）。
+- **测试**：smoke 断言同步到新选择器，并禁止旧哈希回归；`node test/smoke.mjs` → `smoke ok: 114 tokens, stylesheet 118041 chars`，`node --check client.js` exit 0。
+
 ## v0.1.28 — 2026-11-14
 
 撤掉京華老宋体，它最后的两处收尾并入寒蝉活宋体。

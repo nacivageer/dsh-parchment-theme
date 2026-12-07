@@ -166,6 +166,15 @@ assert.match(
   /button\[class\*="_button"\][^}]*box-shadow:var\(--dsw-elevation-soft\)/,
   'custom settings buttons use the composer elevation',
 );
+// 0.2.3 renamed the primitives button classes to O0EOaW_button/_primary/_ghost/
+// _toolbar/_icon/_outline. The old trailing-underscore exclusions stopped
+// matching, so primary and ghost buttons would have taken the input surface too.
+assert.match(
+  css,
+  /button\[class\*="_button"\]:not\(\[class\*="_primary"\]\):not\(\[class\*="_ghost"\]\):not\(\[class\*="_toolbar"\]\):not\(\[class\*="_icon"\]\):not\(\[class\*="_outline"\]\)/,
+  'settings button exclusions match the 0.2.3 primitives class names',
+);
+assert.doesNotMatch(css, /_primary_|_ghost_|_toolbar_|_icon_|_outline_1ulci/, 'no stale 0.2.2 primitives class selectors');
 assert.match(
   css,
   /\[class\*="_stepper"\]\{background:var\(--dsw-specific-input-major\)/,
@@ -238,24 +247,24 @@ assert.match(
 );
 assert.match(
   css,
-  /body:not\(\[data-ds-dark-theme\]\) \[class\*="_block_"\]\:has\(\[data-code-block-banner\]\)[^{]*\{[^}]*border:1px solid #9d8f79/,
+  /body:not\(\[data-ds-dark-theme\]\) \[class\*="_block"\]\:has\(\[data-code-block-banner\]\)[^{]*\{[^}]*border:1px solid #9d8f79/,
   'code blocks get a visible light frame',
 );
 assert.match(
   css,
-  /body\[data-ds-dark-theme\] \[class\*="_block_"\]\:has\(\[data-code-block-banner\]\)[^{]*\{[^}]*border:1px solid #665646/,
+  /body\[data-ds-dark-theme\] \[class\*="_block"\]\:has\(\[data-code-block-banner\]\)[^{]*\{[^}]*border:1px solid #665646/,
   'code blocks get a visible dark frame',
 );
 assert.match(
   css,
-  /\[class\*="_infostring_"\][^{]*\{[^}]*猫啃网故障宋[^}]*font-style:italic/,
-  'the code block banner uses 猫啃网故障宋 italic',
+  /\[data-code-block-banner\],\s*body \[data-code-block-banner\] \[class\*="infostring"\],\s*body \[data-code-block-banner\] \[class\*="language"\],\s*body \[data-code-block-banner\] \[class\*="title"\]\{[^}]*猫啃网故障宋[^}]*font-style:italic/,
+  'the code block banner and its labels use 猫啃网故障宋 italic',
 );
-assert.match(
-  css,
-  /\[class\*="_language_1mqf1_30"\][^}]*猫啃网故障宋/,
-  'the code block title uses 猫啃网故障宋',
-);
+// 0.2.3 renamed app CSS-module classes to <hash>_<local>; the old
+// _infostring_<hash>_<line>, _language_1mqf1_30 and _block_15hvo_1 aliases are
+// gone. The rules above must find the block by its stable local name and the
+// banner attribute, not by the retired build hashes.
+assert.doesNotMatch(css, /_language_1mqf1_30|_block_15hvo_1|_block_74wpx_1/, 'no stale 0.2.2 code-block hashes');
 assert.match(
   css,
   /\[class\*="HOHHba_card"\]\{--changes-fill:#d2ccc2[^}]*border-color:#a89a84/,
@@ -268,8 +277,8 @@ assert.match(
 );
 assert.match(
   css,
-  /\[class\*="_preview_l6gf9_51"\][^{]*\{background:#d2ccc2/,
-  'the floating preview surface uses the warm paper surface',
+  /body div:has\(> \[data-changes-hover-preview\]\)\{background:#d2ccc2\}/,
+  'the floating preview card uses the warm paper surface',
 );
 assert.match(
   css,
@@ -288,7 +297,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[class\*="_block_"\]\:has\(\[data-code-block-banner\]\) :where\(pre\)\{[^}]*寒蝉活宋体_復[^}]*font-style:italic/,
+  /\[class\*="_block"\]\:has\(\[data-code-block-banner\]\) :where\(pre\)\{[^}]*寒蝉活宋体_復[^}]*font-style:italic/,
   'the code block body uses 寒蝉活宋体_復 italic',
 );
 
@@ -668,7 +677,7 @@ assert.match(
 // box's clear button.
 assert.match(
   css,
-  /\[class\*="nUhMVa_tabSearchRow"\] button\[aria-haspopup\],\s*body:not\(:has\(\[class\*="AnXs9G_panel"\]\)\) \[class\*="nUhMVa_tabSearchRow"\] > \[class\*="_root_"\] > button/,
+  /\[class\*="nUhMVa_tabSearchRow"\] button\[aria-haspopup\],\s*body:not\(:has\(\[class\*="AnXs9G_panel"\]\)\) \[class\*="nUhMVa_tabSearchRow"\] > \[class\*="_root"\] > button/,
   'the 筛选 trigger takes the 栏目名 rank behind the menu wrapper',
 );
 // 主题 / 收藏 mount the same FilterMenu in their own toolbar.
@@ -679,7 +688,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[role="menu"\]:has\(\[class\*="_label_"\]\) \[role="menuitem"\]\{font-size:16px;line-height:22px;min-height:38px\}/,
+  /\[role="menu"\]:has\(\[class\*="_label"\]:not\(\[class\*="itemLabel"\]\)\) \[role="menuitem"\]\{font-size:16px;line-height:22px;min-height:38px\}/,
   'the 筛选 dropdown rows take the 摘要 rank',
 );
 // Pager and 加载更多 were caption-size under a wall of 16–18px cards.
@@ -958,17 +967,22 @@ assert.match(
 // The path/creation hover card hardcodes a neutral dark surface (#2C2C2E) and
 // white ink in both modes. It takes the 工作区 section bar's palette instead of a
 // warm tint (a beige card read as noise and collided with the idle-status dot),
-// gated on .hoverContent so the diff preview card sharing the class is untouched.
+// keyed on the HoverCard content div's direct parent so the diff preview card
+// sharing the class is untouched and no build hash enters the selector. 0.2.3
+// renamed the wrapper from _card_<hash>_<line> to <hash>_card; the old
+// [class*="_card_"] gate silently stopped matching and left dark ink on the
+// stock dark bubble.
 assert.match(
   css,
-  /body:not\(\[data-ds-dark-theme\]\) \[class\*="_card_"\]:has\(\[class\*="hoverContent"\]\)\{--dsw-alias-hovercard-bg:#8e979b/,
+  /body:not\(\[data-ds-dark-theme\]\) div:has\(> \[class\*="hoverContent"\]\)\{--dsw-alias-hovercard-bg:#8e979b/,
   'the hover card borrows the light workspace-bar surface',
 );
 assert.match(
   css,
-  /body\[data-ds-dark-theme\] \[class\*="_card_"\]:has\(\[class\*="hoverContent"\]\)\{--dsw-alias-hovercard-bg:#5b4a2a/,
+  /body\[data-ds-dark-theme\] div:has\(> \[class\*="hoverContent"\]\)\{--dsw-alias-hovercard-bg:#5b4a2a/,
   'the hover card borrows the dark workspace-bar surface',
 );
+assert.doesNotMatch(css, /\[class\*="_card_"\]/, 'the hover card no longer keys on a build-hash wrapper');
 // 0.2.2 also routes the card's ink through palette variables; the slot rows and
 // icons inside the card read them, so the card carries the inks too.
 assert.equal(
@@ -993,7 +1007,7 @@ assert.equal(
 );
 assert.match(
   css,
-  /\[class\*="_card_"\]:has\(\[class\*="hoverContent"\]\)\{[^}]*--dsw-alias-hovercard-label-primary:#26333a/,
+  /div:has\(> \[class\*="hoverContent"\]\)\{[^}]*--dsw-alias-hovercard-label-primary:#26333a/,
   'the light hover card carries its ink as a palette variable',
 );
 // The schedule slot inside the same card hardcodes white/grey for the shipped
@@ -1098,7 +1112,7 @@ seam.setPref('codeItalic', false);
 assert.equal(htmlAttributes.get(seam.UPRIGHT_CODE_ATTR), '', 'turning italic off marks <html>');
 assert.match(
   css,
-  /html\[data-parchment-upright-code\] body \[class\*="_block_"\]/,
+  /html\[data-parchment-upright-code\] body \[class\*="_block"\]/,
   'the upright rule is opt-in behind the attribute',
 );
 seam.setPref('codeItalic', true);
