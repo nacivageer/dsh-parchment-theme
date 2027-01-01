@@ -113,6 +113,40 @@ for (const [row, size] of [['projectRow', 18], ['sessionRow', 16]]) {
   }
 }
 assert.ok(!css.includes('min-height:46px;align-items:center;justify-content:center'));
+// Even in grayscale, attention, failure and unread completion need distinct silhouettes.
+const glyphs = new Set();
+for (const state of ['done', 'warning', 'error']) {
+  const rule = css.split(`>[class$="_dot"][data-state="${state}"]::after{`)[1]?.split('}')[0];
+  const pathData = rule?.match(/%3Cpath d='([^']+)'/)?.[1];
+  assert.ok(pathData, `missing sidebar glyph: ${state}`);
+  glyphs.add(pathData);
+}
+assert.equal(glyphs.size, 3, 'status glyphs must differ without color');
+const rgba = hex => hex.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255);
+function luminance(rgb) {
+  const channels = rgb.map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+}
+for (const mode of ['light', 'dark']) {
+  const palette = css.split((mode === 'dark' ? 'body[data-ds-dark-theme]' : 'body') + ' :is([class*="_sessionRow"],[class*="_searchResultRow"]) [class$="_slot"]{')[1]?.split('}')[0];
+  for (const state of ['done', 'warning', 'error']) {
+    const value = palette?.split(`--parchment-${state}:`)[1]?.split(';')[0];
+    const tone = { done: 'success', warning: 'warn', error: 'error' }[state];
+    const token = `--dsw-alias-state-${tone}-primary`;
+    if (mode === 'dark') assert.equal(value, `var(${token})`, `${state} follows the dark theme`);
+    const ink = mode === 'dark' ? layer.tokens[token].dark : value;
+    assert.ok(ink, `${mode} ${state} ink`);
+    const fill = rgba(layer.tokens['--dsw-specific-sidebar-fill'][mode]);
+    const hover = rgba(layer.tokens['--dsw-alias-interactive-bg-hover'][mode]);
+    const selected = fill.map((c, i) => c + (hover[i] - c) * hover[3]);
+    const ratios = [fill, selected].map(surface => {
+      const a = luminance(rgba(ink)), b = luminance(surface);
+      return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    });
+    assert.ok(Math.min(...ratios) >= 3, `${mode} ${state} sidebar contrast: ${ratios}`);
+    console.log(`${mode} ${state} contrast (normal/selected): ${ratios.map(r => r.toFixed(2)).join('/')}`);
+  }
+}
 // The desktop indicator reuses its button for progress, retry and restart.
 const slip = 'button.VUhOWa_indicator[aria-label="新版本"][aria-disabled="false"]';
 assert.ok(css.includes(`${slip}>span{display:none}`));
