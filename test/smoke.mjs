@@ -104,6 +104,32 @@ for (const [name, modes] of Object.entries(layer.tokens)) {
 
 assert.equal(appended.length, 1, 'exactly one stylesheet should be injected');
 const css = appended[0].textContent;
+// Let the host size the scrollable rows, without shrinking their titles.
+for (const [row, size] of [['projectRow', 18], ['sessionRow', 16]]) {
+  const selector = `[class*="_${row}"]`;
+  assert.ok(css.includes(`${selector} [class*="_title"]{font-size:${size}px;`));
+  for (const rule of css.split(selector + '{').slice(1)) {
+    assert.doesNotMatch(rule.split('}')[0], /(?:^|;)(?:min-)?height:/);
+  }
+}
+assert.ok(!css.includes('min-height:46px;align-items:center;justify-content:center'));
+// The desktop indicator reuses its button for progress, retry and restart.
+const slip = 'button.VUhOWa_indicator[aria-label="新版本"][aria-disabled="false"]';
+assert.ok(css.includes(`${slip}>span{display:none}`));
+assert.ok(!css.includes('.VUhOWa_indicator>span{display:none}'));
+for (const mode of ['light', 'dark']) {
+  const bytes = readFileSync(path.join(here, '..', 'assets', `update-${mode}.webp`));
+  const selector = (mode === 'dark' ? 'body[data-ds-dark-theme] ' : 'body ') + slip;
+  const rule = css.split(selector + '{')[1]?.split('}')[0];
+  assert.ok(rule?.includes(`data:image/webp;base64,${bytes.toString('base64')}`), `${mode} slip must match the artwork`);
+}
+for (const [alias, light, dark] of [
+  ['state-success-primary', '#4c7a5a', '#9da383'],
+  ['state-business-primary', '#4a6172', '#c4ae88'],
+  ['label-deep-diving', '#4a6172', '#beaa87'],
+  ['button-info-fill', '#4a6172', '#a58b68'],
+]) assert.deepEqual(layer.tokens[`--dsw-alias-${alias}`], { light, dark });
+assert.ok(css.includes('.timeline-progress{--dsw-alias-state-success-primary:#858b6b'));
 
 // Page-level zoom misplaced viewport-flipped popovers. The settings modal keeps
 // one zoom, but its plugin-market page drops it: the zoom also scales
