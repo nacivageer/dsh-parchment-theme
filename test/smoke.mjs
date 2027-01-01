@@ -51,12 +51,12 @@ assert.equal(definition?.id, 'dsh-parchment-theme', 'module never registered its
 // The Client half draws its preference rows with React but renders nothing at
 // load time, so the seam only needs the two hooks the rows call.
 const reactStub = {
-  createElement: () => null,
+  createElement: (tag, props, ...children) => typeof tag === 'function' ? tag(props) : children.join(''),
   useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
 };
 const plugin = definition.factory((name) => {
   if (name === 'react') return reactStub;
-  if (name === '@deepseek-ai/dsh-client-ui-primitives') return { Switch: () => null };
+  if (name === '@deepseek-ai/dsh-client-ui-primitives') return { Switch: () => null, Menu: () => null };
   throw new Error(`unexpected module request: ${name}`);
 });
 assert.deepEqual(
@@ -75,7 +75,8 @@ const seats = [];
 // hands them over immediately, the way Cordis would once they exist.
 const seat = {
   effect: (fn) => { disposers.push(fn()); },
-  locale: { register: (ns, dict) => { dictionaries.push({ ns, dict }); return () => {}; } },
+  locale: { bind: ns => key => dictionaries.find(d => d.ns === ns).dict.zh[key],
+    register: (ns, dict) => { dictionaries.push({ ns, dict }); return () => {}; } },
   slots: {
     inject: (name, factory) => { factory(); return () => {}; },
     register: (options, component) => { registrations.push({ options, component }); return () => {}; },
@@ -1144,7 +1145,7 @@ for (const name of ['--dsh-content-font-size', '--dsh-code-font-size', '--dsh-te
 // the user flips a switch.
 assert.deepEqual(
   { ...seam.PREF_DEFAULTS },
-  { homeWhale: true, openFolder: false, codeItalic: true },
+  { homeWhale: true, openFolder: false, codeItalic: true, copyMenu: false, composerMenu: false },
   'preference defaults follow the shipped app',
 );
 assert.equal(htmlAttributes.has(seam.HIDE_WHALE_ATTR), false, 'a fresh load hides nothing');
@@ -1162,7 +1163,7 @@ seam.setPref('homeWhale', false);
 assert.equal(htmlAttributes.get(seam.HIDE_WHALE_ATTR), '', 'turning the whale off marks <html>');
 assert.deepEqual(
   JSON.parse(storage.get(seam.PREF_KEY)),
-  { homeWhale: false, openFolder: false, codeItalic: true },
+  { homeWhale: false, openFolder: false, codeItalic: true, copyMenu: false, composerMenu: false },
 );
 seam.setPref('homeWhale', true);
 assert.equal(htmlAttributes.has(seam.HIDE_WHALE_ATTR), false, 'turning it back on removes the mark');
@@ -1183,48 +1184,101 @@ storage.set(seam.PREF_KEY, JSON.stringify({ homeWhale: false, openFolder: true, 
 seam.loadPrefs(true);
 assert.deepEqual(
   { ...seam.snapshotPrefs() },
-  { homeWhale: false, openFolder: true, codeItalic: false },
+  { homeWhale: false, openFolder: true, codeItalic: false, copyMenu: false, composerMenu: false },
   'stored preferences load',
 );
 storage.set(seam.PREF_KEY, 'not json');
 seam.loadPrefs(true);
 assert.deepEqual(
   { ...seam.snapshotPrefs() },
-  { homeWhale: false, openFolder: true, codeItalic: false },
+  { homeWhale: false, openFolder: true, codeItalic: false, copyMenu: false, composerMenu: false },
   'a corrupt value keeps the last good state',
 );
 
-// Both rows are General-section entries; the shortcut is a session utility.
+// The two menu trials are independent; modified or consumed gestures stay native.
+{
+  const api = plugin.__parchment;
+  const right = { isTrusted: true, cancelable: true, button: 2, pointerType: 'mouse' };
+  assert.equal(api.composerGesture(right), false);
+  api.setTrial(true);
+  assert.equal(api.composerGesture(right), false);
+  api.setTrial(false);
+  api.setComposerTrial(true);
+  assert.equal(api.trialSnapshot(), false);
+  assert.equal(api.composerGesture(right), true);
+  for (const change of [{ shiftKey: true }, { defaultPrevented: true }, { isTrusted: false },
+    { button: 0 }, { pointerType: 'touch' }, { cancelable: false }]) {
+    assert.equal(api.composerGesture({ ...right, ...change }), false);
+  }
+  const translate = k => dictionaries[0].dict.zh[k];
+  const history = api.editItems(translate, new Set(), null, true);
+  assert.deepEqual(history?.filter(row => row.disabled === false).map(row => row.id), ['undo', 'redo'],
+    'Lexical handles history independently of browser command availability');
+  assert.equal(api.editItems(translate, new Set()), null, 'all-disabled menu must yield to native editing');
+  assert.ok(api.editItems(translate, new Set(['selectAll']))?.some(r => r.id === 'selectAll' && !r.disabled), 'blocked paste must not hide other commands');
+  let reads = 0;
+  const clipboard = { readText: async () => { reads++; return '第一段\n第二段'; } };
+  const actions = api.editItems(translate, new Set(), clipboard);
+  assert.ok(actions.some(r => r.id === 'paste' && !r.disabled));
+  assert.equal(reads, 0, 'opening the menu must never read the clipboard');
+  assert.equal(await api.pasteDraft(clipboard, () => false, () => assert.fail('stale target')), false);
+  assert.equal(reads, 0);
+  let valid = true;
+  const pending = api.pasteDraft(clipboard, () => valid, () => assert.fail('selection moved'));
+  valid = false;
+  assert.equal(await pending, false);
+  assert.equal(await api.pasteDraft(clipboard, () => true, text => text === '第一段\n第二段'), true);
+  assert.ok(api.editItems(translate, new Set(['paste']))?.some(r => r.id === 'paste' && !r.disabled));
+  const menu = api.editItems(translate, new Set(['copy', 'selectAll']));
+  const rows = menu.filter(item => !item.type);
+  assert.deepEqual(rows.map(r => r.label), ['撤销', '重做', '剪切', '复制', '粘贴', '全选']);
+  assert.deepEqual(rows.map(r => r.shortcut.keys.join('')), ['Ctrl+Z','Ctrl+Y','Ctrl+X','Ctrl+C','Ctrl+V','Ctrl+A']);
+  assert.deepEqual(rows.filter(r => !r.disabled).map(r => r.id), ['copy', 'selectAll']);
+  assert.match(menu.at(-1).text, /Shift/);
+  api.setComposerTrial(false);
+  assert.equal(api.composerGesture(right), false);
+}
+// Settings and overlay registrations.
 assert.deepEqual(
   registrations.map((entry) => [entry.options.name, entry.options.id, entry.options.order]),
   [
-    ['settings.general.item', 'parchment-home-whale', 30],
-    ['settings.general.item', 'parchment-open-folder', 31],
-    ['settings.general.item', 'parchment-code-italic', 12],
+    ['settings.section', 'dsh-parchment-theme', 60],
+    ['settings.section.icon', 'dsh-parchment-theme', 60],
+    ['shell.overlay', 'parchment-selection-copy', 0],
     ['conversation.session.header.utilities', 'parchment-open-folder', -10],
   ],
-  'the three rows and the header shortcut register where expected',
+  'settings, trial overlay and header shortcut register where expected',
 );
 assert.ok(
   registrations.every((entry) => typeof entry.component === 'function'),
   'every registration carries a render function',
 );
-// The code-italic row rides the font group's fold: hidden while it is closed,
-// visible when its expander opens, and visible by default so a hash change
-// cannot strand the switch.
-assert.match(css, /\.dsh-parchment-codeItalic\{display:block\}/, 'the folded row defaults to visible');
-assert.match(
-  css,
-  /body:has\(\[class\*="_7qxJPq_row"\]\) \.dsh-parchment-codeItalic\{display:none\}/,
-  'the folded row hides while the font group is collapsed',
-);
-assert.match(
-  css,
-  /body:has\(\[class\*="_7qxJPq_row"\] \[class\*="_expander"\]\[aria-expanded="true"\]\) \.dsh-parchment-codeItalic\{display:block\}/,
-  'the folded row appears when the font group expands',
-);
+assert.doesNotMatch(css, /dsh-parchment-codeItalic/, 'italic setting no longer follows the General font fold');
+for (const [copyMenu, composerMenu] of [[true, false], [false, true], [true, true]]) {
+  seam.setTrial(copyMenu);
+  seam.setComposerTrial(composerMenu);
+  const saved = storage.get(seam.PREF_KEY);
+  seam.setTrial(false);
+  seam.setComposerTrial(false);
+  storage.set(seam.PREF_KEY, saved);
+  seam.loadPrefs(true);
+  assert.deepEqual(seam.snapshotPrefs(), { homeWhale: false, openFolder: true, codeItalic: false, copyMenu, composerMenu });
+}
 assert.deepEqual(seats, [['slots', 'locale']], 'the UI seats are requested lazily, not as hard inject edges');
 assert.equal(dictionaries.length, 1, 'one dictionary registration');
+const runtimeRow = registrations.find(r => r.options.name === 'settings.section');
+assert.equal(runtimeRow.options.label(), '羊皮纸主题');
+for (const lang of ['zh', 'en']) {
+  const label = runtimeRow.component({ t: key => dictionaries[0].dict[lang][key] });
+  assert.ok(label.includes(`v${JSON.parse(manifestBytes.toString('utf8')).version} · `));
+  assert.match(label, /menu-r[1-9]\d*/);
+  for (const key of ['setting.whale.title','setting.codeItalic.title','setting.folder.title','edit.title','copy.title','page.github']) {
+    assert.ok(label.includes(dictionaries[0].dict[lang][key]), key);
+  }
+  assert.equal(label.match(/Shift/g)?.length, 1, 'one shared native menu hint');
+  assert.doesNotMatch(label, /DSH 0\.2\.2|刷新后关闭|试验|Resets on refresh|\(trial\)/);
+  console.log(lang, 'settings ok', label.match(/menu-r\d+/)[0]);
+}
 assert.ok(dictionaries[0].dict.zh['setting.whale.title'], 'the whale row has zh copy');
 assert.ok(dictionaries[0].dict.en['setting.folder.desc'], 'the folder row has en copy');
 

@@ -23,6 +23,13 @@ window.__ModuleLoader__.load({
 
     /** Layer identity; also what the Theme inspector shows as this layer's origin. */
     const SOURCE = 'dsh-parchment-theme';
+    // Ship the stamp with the executing factory, never fetch it from disk or storage.
+    // Increment the trial revision when changing either experimental menu.
+    const RUNTIME_STAMP = 'v0.1.30 · menu-r5';
+    function RuntimeVersion({ t }) {
+      return h('div', { className: 'dsh-parchment-setting' },
+        h('div', { className: 'dsh-parchment-settingDesc' }, t('runtime.label'), ' ', RUNTIME_STAMP));
+    }
 
     /** 羊皮纸 — aged paper with warm-brown ink. */
     const LIGHT = {
@@ -1349,14 +1356,11 @@ html[data-parchment-hide-whale] [data-home-whale]{display:none}
    draw their type from the panel's content scale (16/14 here), not from the 14/12
    in their own stylesheet. Both switches being identical is what pins the gap to
    the type scale rather than to the panel zoom. */
-/* Settings → 代码块斜体. ui-theme's 字号大小 row owns that fold and renders its own
-   children, so a third-party row cannot be inserted inside it. This row sits
-   directly after it (order 12) and mirrors the fold: hidden while the group is
-   folded, visible when its expander opens. The default is visible so that a build
-   whose hash no longer matches cannot make the switch unreachable. */
-.dsh-parchment-codeItalic{display:block}
-body:has([class*="_7qxJPq_row"]) .dsh-parchment-codeItalic{display:none}
-body:has([class*="_7qxJPq_row"] [class*="_expander"][aria-expanded="true"]) .dsh-parchment-codeItalic{display:block}
+.dsh-parchment-page{display:grid;gap:20px;min-width:0;padding-bottom:24px;overflow-wrap:anywhere}
+.dsh-parchment-page h3{font-size:17px;line-height:24px;margin:0 0 8px;color:var(--dsw-alias-label-primary)}
+.dsh-parchment-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:14px;padding:0 16px}
+.dsh-parchment-card .dsh-parchment-setting:last-child{border-bottom:0}
+.dsh-parchment-card a{color:var(--dsw-alias-link);text-decoration:underline;text-underline-offset:3px}
 .dsh-parchment-setting{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0;border-bottom:.5px solid var(--dsw-alias-border-l2)}
 .dsh-parchment-settingText{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .dsh-parchment-settingTitle{font-size:16px;font-weight:400;line-height:24px;color:var(--dsw-alias-label-primary)}
@@ -1411,7 +1415,7 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
 
     /** localStorage key; a missing or corrupt value falls back to defaults. */
     const PREF_KEY = 'dsh-parchment-theme.preferences';
-    const PREF_DEFAULTS = Object.freeze({ homeWhale: true, openFolder: false, codeItalic: true });
+    const PREF_DEFAULTS = Object.freeze({ homeWhale: true, openFolder: false, codeItalic: true, copyMenu: false, composerMenu: false });
     /** Written on <html> only while the whale is hidden, so the shipped home is untouched. */
     const HIDE_WHALE_ATTR = 'data-parchment-hide-whale';
     /** Written on <html> only while code blocks are upright; italic stays the shipped look. */
@@ -1441,6 +1445,8 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
             homeWhale: parsed.homeWhale === undefined ? PREF_DEFAULTS.homeWhale : parsed.homeWhale === true,
             openFolder: parsed.openFolder === undefined ? PREF_DEFAULTS.openFolder : parsed.openFolder === true,
             codeItalic: parsed.codeItalic === undefined ? PREF_DEFAULTS.codeItalic : parsed.codeItalic === true,
+            copyMenu: parsed.copyMenu === true,
+            composerMenu: parsed.composerMenu === true,
           };
         }
       } catch {
@@ -1483,8 +1489,13 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
 
     /** The shipped switch; null only when the module table does not expose primitives. */
     let PrimitivesSwitch = null;
+    let CopyMenu = null;
+    let CopyIcon = null;
     try {
-      PrimitivesSwitch = require('@deepseek-ai/dsh-client-ui-primitives')?.Switch ?? null;
+      const primitives = require('@deepseek-ai/dsh-client-ui-primitives');
+      PrimitivesSwitch = primitives?.Switch ?? null;
+      CopyMenu = primitives?.Menu ?? null;
+      CopyIcon = primitives?.IconCopyOutlineRegular ?? null;
     } catch {
       PrimitivesSwitch = null;
     }
@@ -1514,6 +1525,260 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
         control);
     }
 
+    // Persist only the opt-ins, never selections or clipboard data.
+    const setTrial = value => setPref('copyMenu', value === true);
+    const trialSnapshot = () => prefs.copyMenu;
+    const useTrial = () => usePrefs().copyMenu;
+    function TrialSetting({ t }) {
+      const checked = useTrial();
+      return !CopyMenu ? null : h(PreferenceRow, {
+        title: t('copy.title'), description: t('copy.desc'), checked, onChange: setTrial,
+      });
+    }
+    const excluded = [
+      'a','button','input','select','textarea','[contenteditable]','[role="textbox"]','[role="link"]',
+      '[role="button"]','[role="menu"]','[data-context-menu-trigger]','[data-text-interaction-exclude]',
+      'pre','code','img','picture','canvas','svg','video','audio','iframe','object','embed','webview',
+      'table','math','.katex','[data-streaming]','[data-variant="think"]','[data-step-process-body]',
+      '[data-turn-process-inline]','[data-code-block-banner]','[hidden]','[inert]','[aria-hidden="true"]',
+    ].join(',');
+    function copyTarget(event) {
+      if (!prefs.copyMenu || !event.isTrusted || event.defaultPrevented || !event.cancelable || event.button !== 2 ||
+          event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.pointerType === 'touch' ||
+          !(event.target instanceof HTMLElement) || event.target.closest(excluded) ||
+          document.querySelector('[role="menu"], [aria-modal="true"]')) return null;
+      const source = event.target.closest('[data-text-interaction-source]');
+      const row = source?.closest('[data-chat-flow-kind]');
+      if (!row?.closest('[data-chat-flow]') || !row.hasAttribute('data-chat-turn') ||
+          !(row.dataset.chatFlowKind === 'assistant-step' ||
+            (row.dataset.chatFlowKind === 'user' && source.hasAttribute('data-message-bubble')))) return null;
+      const selection = document.getSelection();
+      if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return null;
+      const range = selection.getRangeAt(0);
+      if (![range.startContainer, range.endContainer].every(node => node.nodeType === Node.TEXT_NODE &&
+          node.parentElement?.closest('[data-text-interaction-source]') === source && !node.parentElement.closest(excluded))) return null;
+      for (const el of source.querySelectorAll(excluded + ',[data-text-interaction-source]')) {
+        if (range.intersectsNode(el)) return null;
+      }
+      const x = event.clientX, y = event.clientY;
+      if (![...range.getClientRects()].some(r => x >= r.left && x < r.right && y >= r.top && y < r.bottom)) return null;
+      const caret = document.caretPositionFromPoint?.(x, y);
+      if (!caret || caret.offsetNode.nodeType !== Node.TEXT_NODE || !range.isPointInRange(caret.offsetNode, caret.offset)) return null;
+      const focus = document.activeElement;
+      if (!focus || focus.closest('input,textarea,select,[contenteditable],[role="textbox"],iframe') ||
+          !document.queryCommandEnabled?.('copy') || typeof document.execCommand !== 'function') return null;
+      // Store endpoints, not a live Range that could silently follow replacement text.
+      const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+      const current = () => {
+        const s = document.getSelection();
+        return prefs.copyMenu && source.isConnected && source.getClientRects().length > 0 && s?.rangeCount === 1 &&
+          !s.isCollapsed && s.anchorNode === anchorNode && s.anchorOffset === anchorOffset &&
+          s.focusNode === focusNode && s.focusOffset === focusOffset;
+      };
+      return { source, focus, current, point: { x, y } };
+    }
+    const useComposerTrial = () => usePrefs().composerMenu;
+    const setComposerTrial = value => setPref('composerMenu', value === true);
+    function ComposerTrialSetting({ t }) {
+      const checked = useComposerTrial();
+      return !CopyMenu ? null : h(PreferenceRow, {
+        title: t('edit.title'), description: t('edit.desc'), checked, onChange: setComposerTrial,
+      });
+    }
+    const editCommands = [
+      ['undo', 'Z', 'M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-4'],
+      ['redo', 'Y', 'M15 4l5 5-5 5M20 9H10a6 6 0 0 0 0 12h4'],
+      ['cut', 'X', 'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 8l13 12M8 16 21 4'],
+      ['copy', 'C', 'M9 9h12v12H9ZM15 6V3H3v12h3'],
+      ['paste', 'V', 'M8 5H5v16h14V5h-3M8 3h8v4H8ZM9 12h6M9 16h4'],
+      ['selectAll', 'A', 'M3 7V3h4M10 3h4M17 3h4v4M21 10v4M21 17v4h-4M14 21h-4M7 21H3v-4M3 14v-4M8 8h8v8H8Z'],
+    ];
+    async function pasteDraft(clipboard, valid, insert) {
+      if (!valid()) return false;
+      const text = await clipboard.readText();
+      return Boolean(text && valid() && insert(text));
+    }
+    // Browser undo state does not reflect Lexical's history. Ask the focused editor
+    // once via beforeinput; never replay through execCommand or keep a draft copy.
+    async function requestHistory(source, id) {
+      const inputType = id === 'undo' ? 'historyUndo' : 'historyRedo';
+      const event = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true });
+      if (event.inputType !== inputType) return false;
+      let changed = false;
+      const changes = new MutationObserver(() => { changed = true; });
+      changes.observe(source, { childList: true, characterData: true, subtree: true });
+      try {
+        source.dispatchEvent(event);
+        // A consumed event alone does not imply a history entry existed.
+        await Promise.resolve();
+        return changed || changes.takeRecords().length > 0;
+      } finally { changes.disconnect(); }
+    }
+    function editItems(t, available, clipboard, editorHistory = false) {
+      if (editorHistory) { available.add('undo'); available.add('redo'); }
+      if (typeof clipboard?.readText === 'function') available.add('paste');
+      if (!available.size) return null;
+      const items = [];
+      for (const [id, key, d] of editCommands) {
+        if (id === 'cut' || id === 'selectAll') items.push({ type: 'separator', id: 'before-' + id });
+        const icon = id === 'copy' && CopyIcon ? h(CopyIcon, { size: 18, 'aria-hidden': true }) :
+          h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d }));
+        items.push({ id, label: t('edit.' + id), icon, disabled: !available.has(id),
+          shortcut: { keys: ['Ctrl', '+', key], aria: 'Control+' + key } });
+      }
+      if (!available.has('paste')) items.push({ type: 'label', id: 'native', text: t('edit.native') });
+      return items;
+    }
+    function composerGesture(e) {
+      return prefs.composerMenu && e.isTrusted && e.cancelable && !e.defaultPrevented && e.button === 2 &&
+        !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && (!e.pointerType || e.pointerType === 'mouse');
+    }
+    function composerTarget(e, t) {
+      if (!composerGesture(e) || !(e.target instanceof HTMLElement)) return null;
+      const source = e.target.closest('[data-composer-input][role="textbox"][contenteditable="true"]');
+      if (!source || source !== document.activeElement || !source.closest('[data-composer-seat]') ||
+          e.target.closest('button,a,input,textarea,[contenteditable="false"],[data-context-menu-trigger]') ||
+          source.querySelector('[contenteditable="false"],[data-lexical-decorator],img,video') ||
+          document.querySelector('[role="menu"],[aria-modal="true"]') || typeof document.execCommand !== 'function') return null;
+      const s = document.getSelection();
+      if (s?.rangeCount !== 1 || !source.contains(s.anchorNode) || !source.contains(s.focusNode)) return null;
+      const { anchorNode, anchorOffset, focusNode, focusOffset } = s;
+      const current = () => {
+        const live = document.getSelection();
+        return prefs.composerMenu && source.isConnected && source.isContentEditable && source.getClientRects().length > 0 &&
+          live?.rangeCount === 1 && live.anchorNode === anchorNode && live.anchorOffset === anchorOffset &&
+          live.focusNode === focusNode && live.focusOffset === focusOffset;
+      };
+      const can = id => {
+        if ((id === 'copy' || id === 'cut') && s.isCollapsed) return false;
+        if (id === 'selectAll' && !source.textContent.length) return false;
+        try { return document.queryCommandEnabled(id); } catch { return false; }
+      };
+      const available = new Set(editCommands.map(([id]) => id).filter(can));
+      // Capability check only. Read plain text strictly on explicit Paste activation.
+      const clipboard = typeof DataTransfer === 'function' && typeof ClipboardEvent === 'function'
+        ? navigator.clipboard : null;
+      const editorHistory = source.matches('[data-lexical-editor="true"]') && typeof InputEvent === 'function';
+      const items = editItems(t, available, clipboard, editorHistory);
+      if (!items) return null;
+      return { source, focus: source, current, items, point: { x: e.clientX, y: e.clientY },
+        run(id) {
+          if (!available.has(id) || !current()) return false;
+          if (document.activeElement?.closest('.parchment-copy-menu')) source.focus({ preventScroll: true });
+          const valid = () => document.activeElement === source && document.hasFocus() && current() &&
+            !source.querySelector('[contenteditable="false"],[data-lexical-decorator],img,video');
+          if (!valid()) return false;
+          if (editorHistory && (id === 'undo' || id === 'redo')) return requestHistory(source, id);
+          if (id !== 'paste' || can('paste')) return can(id) && document.execCommand(id);
+          // Route through the composer’s normal paste handler, not innerHTML or direct DOM edits.
+          return pasteDraft(clipboard, valid, text => {
+            const data = new DataTransfer();
+            data.setData('text/plain', text);
+            const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+            source.dispatchEvent(paste);
+            return paste.defaultPrevented;
+          });
+        } };
+    }
+    function TrialOverlay({ t }) {
+      const prose = useTrial();
+      const composer = useComposerTrial();
+      const enabled = prose || composer;
+      const [target, show] = React.useState(null);
+      const [failed, fail] = React.useState(false);
+      const close = React.useCallback(() => show(null), []);
+      React.useEffect(() => {
+        if (!enabled || !CopyMenu) { close(); fail(false); return; }
+        close(); fail(false);
+        let composing = false;
+        const start = () => { composing = true; };
+        const end = () => { composing = false; };
+        const open = event => {
+          close(); fail(false);
+          if (composing || event.shiftKey) return;
+          let next;
+          try { next = composerTarget(event, t) ?? copyTarget(event); } catch { return; }
+          if (!next) return;
+          event.preventDefault();
+          show(next);
+        };
+        window.addEventListener('contextmenu', open);
+        window.addEventListener('compositionstart', start, true);
+        window.addEventListener('compositionend', end, true);
+        return () => {
+          window.removeEventListener('contextmenu', open);
+          window.removeEventListener('compositionstart', start, true);
+          window.removeEventListener('compositionend', end, true);
+        };
+      }, [enabled, prose, composer, close, t]);
+      React.useEffect(() => {
+        if (!failed) return;
+        const id = setTimeout(() => fail(false), 4500);
+        return () => clearTimeout(id);
+      }, [failed]);
+      React.useLayoutEffect(() => {
+        if (!enabled || !target) return;
+        const controller = new AbortController();
+        const options = { signal: controller.signal, capture: true };
+        const check = () => { if (!target.current()) close(); };
+        const observer = new MutationObserver(close);
+        observer.observe(target.source, { childList: true, subtree: true, characterData: true });
+        const visibility = new IntersectionObserver(entries => {
+          if (entries.some(entry => !entry.isIntersecting)) close();
+        });
+        visibility.observe(target.source);
+        window.addEventListener('pointerdown', e => {
+          if (!e.target.closest?.('.parchment-copy-menu')) close();
+        }, options);
+        document.addEventListener('selectionchange', check, options);
+        window.addEventListener('blur', close, { signal: controller.signal });
+        window.addEventListener('resize', close, options);
+        window.addEventListener('scroll', close, options);
+        // The stock menu activates a focused item on Tab. Here Tab only dismisses.
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); close(); }
+        }, options);
+        document.addEventListener('mousedown', e => {
+          if (e.target.closest?.('.parchment-copy-menu')) e.preventDefault();
+        }, options);
+        return () => {
+          controller.abort(); observer.disconnect(); visibility.disconnect();
+          if (document.activeElement?.closest('.parchment-copy-menu') && target.focus.isConnected)
+            target.focus.focus({ preventScroll: true });
+        };
+      }, [enabled, target, close]);
+      if (!enabled || !CopyMenu) return null;
+      if (failed) return h('div', { role: 'alert', style: { position: 'fixed', bottom: 32, left: '25%',
+        background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', padding: 12, zIndex: 9999 } }, t(failed));
+      if (!target) return null;
+      if (target.items) {
+        const select = async id => {
+          close();
+          try { if (await target.run(id)) return; } catch { /* Clipboard access may be denied. */ }
+          if (!prefs.composerMenu) return;
+          if (id === 'undo' || id === 'redo') fail('edit.historyUnchanged');
+          else fail(id === 'paste' ? 'edit.pasteFailed' : 'edit.failed');
+        };
+        return h(CopyMenu, { open: true, anchor: null, portal: true, contextual: true, autoFocus: true,
+          anchorPoint: target.point, listClassName: 'parchment-copy-menu', onClose: close,
+          items: target.items, onSelect: select });
+      }
+      const copy = () => {
+        let ok = false;
+        try { ok = target.current() && document.queryCommandEnabled('copy') && document.execCommand('copy'); }
+        catch { /* Never replace rich clipboard content with a plain-text approximation. */ }
+        close(); if (!ok) fail('copy.failed');
+      };
+      return h(CopyMenu, { open: true, anchor: null, portal: true, contextual: true, autoFocus: true,
+        anchorPoint: target.point, listClassName: 'parchment-copy-menu', onClose: close,
+        items: [{
+          id: 'copy', label: t('copy.action'),
+          icon: CopyIcon ? h(CopyIcon, { size: 18, 'aria-hidden': true }) : undefined,
+          shortcut: { keys: ['Ctrl', '+', 'C'], aria: 'Control+C' },
+        }], onSelect: copy });
+    }
+
     /** General → the home whale decoration. */
     function HomeWhaleSetting({ t }) {
       const state = usePrefs();
@@ -1536,16 +1801,33 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
       });
     }
 
-    /** General → italic code blocks. Nested so the row can ride the font group's fold. */
     function CodeItalicSetting({ t }) {
-      const state = usePrefs();
-      return h('div', { className: 'dsh-parchment-codeItalic' },
-        h(PreferenceRow, {
-          title: t('setting.codeItalic.title'),
-          description: t('setting.codeItalic.desc'),
-          checked: state.codeItalic,
-          onChange: (next) => { setPref('codeItalic', next); },
-        }));
+      return h(PreferenceRow, {
+        title: t('setting.codeItalic.title'), description: t('setting.codeItalic.desc'),
+        checked: usePrefs().codeItalic, onChange: next => setPref('codeItalic', next),
+      });
+    }
+
+    function ScrollIcon({ size = 20 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': true,
+        fill: 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', strokeLinejoin: 'round' },
+        h('rect', { x: 4, y: 2.5, width: 16, height: 4, rx: 2 }),
+        h('rect', { x: 4, y: 17.5, width: 16, height: 4, rx: 2 }),
+        h('path', { d: 'M2 4.5h2m16 0h2M2 19.5h2m16 0h2M6 6.5v11M18 6.5v11M9 10h6M9 14h4' }));
+    }
+    function ParchmentSettings({ t }) {
+      const group = (key, ...rows) => h('section', null, h('h3', null, t(key)),
+        h('div', { className: 'dsh-parchment-card' }, ...rows));
+      return h('div', { className: 'dsh-parchment-page' },
+        group('page.appearance', h(HomeWhaleSetting, { t }), h(CodeItalicSetting, { t })),
+        group('page.interaction', h(OpenFolderSetting, { t }), h(TrialSetting, { t }), h(ComposerTrialSetting, { t }),
+          h('div', { className: 'dsh-parchment-setting' }, h('div', { className: 'dsh-parchment-settingDesc' }, t('page.nativeHint')))),
+        group('page.about', h(RuntimeVersion, { t }),
+          h('div', { className: 'dsh-parchment-setting' },
+            h('div', { className: 'dsh-parchment-settingDesc' }, t('page.fonts'), ' ',
+              h('a', { href: 'https://github.com/nacivageer/dsh-parchment-theme#字体',
+                target: '_blank', rel: 'noopener noreferrer', style: { display: 'inline-block' },
+              }, t('page.github'))))));
     }
 
     /** Outlined folder, drawn inline so the button never depends on a primitive build hash. */
@@ -1597,21 +1879,57 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
     const NS = 'parchment';
     const PREF_COPY = {
       en: {
+        'page.title': 'Parchment', 'page.appearance': 'Appearance & typography',
+        'page.interaction': 'Interface & interaction', 'page.about': 'About Parchment',
+        'page.fonts': 'Recommended fonts: Source Han Serif CN, 寒蝉活宋体_復 and 猫啃网故障宋. Reload after installing.',
+        'page.github': 'Font guide on GitHub ↗',
+        'edit.title': 'Chat input menu',
+        'runtime.label': 'Parchment loaded:',
+        'edit.desc': 'Use the Parchment menu to edit plain text drafts.',
+        'page.nativeHint': 'Shift + right-click opens the native menu. Use Ctrl+V to paste images or files into the chat input.',
+        'edit.native': 'Native menu: Shift + right-click',
+        'edit.pasteFailed': 'Could not paste text. Press Ctrl+V or Shift + right-click for the native menu.',
+        'edit.historyUnchanged': 'No text change detected. The history may be empty.',
+        'edit.failed': 'Command unavailable. Use Shift + right-click for the native menu.',
+        'edit.undo': 'Undo', 'edit.redo': 'Redo', 'edit.cut': 'Cut', 'edit.copy': 'Copy',
+        'edit.paste': 'Paste', 'edit.selectAll': 'Select all',
+        'copy.title': 'Selected text copy menu',
+        'copy.desc': 'Right-click selected chat text to show the Parchment copy menu.',
+        'copy.action': 'Copy',
+        'copy.failed': 'Copy failed. Check the selection and press Ctrl+C.',
         'setting.whale.title': 'Home whale animation',
-        'setting.whale.desc': 'Clicking blank space on a New Session page plays the whale spelled out in code lettering. Turn it off to drop that decoration.',
+        'setting.whale.desc': 'Click empty space on the New Session page to animate a whale made of code.',
         'setting.folder.title': 'Open workspace folder button',
-        'setting.folder.desc': 'Puts a folder button in the session title bar that opens the current workspace in the system file manager. DSH 0.2.2 moved that entry into the ⋯ menu; this restores a one-click shortcut.',
+        'setting.folder.desc': 'Show a title bar button that opens the current workspace in your file manager.',
         'setting.codeItalic.title': 'Italic code blocks',
-        'setting.codeItalic.desc': 'The parchment look slants code-block bodies. With a monospace font of your own that often reads as smeared, so upright is one switch away.',
+        'setting.codeItalic.desc': 'Use italics in code blocks. Turn off for upright text.',
         'openFolder.hint': 'Open workspace folder',
       },
       zh: {
+        'page.title': '羊皮纸主题', 'page.appearance': '外观与排版',
+        'page.interaction': '界面与交互', 'page.about': '关于主题',
+        'page.fonts': '推荐字体：思源宋体 CN、寒蝉活宋体_復、猫啃网故障宋。安装后请刷新页面。',
+        'page.github': '查看字体说明（GitHub）↗',
+        'edit.title': '聊天输入栏右键菜单',
+        'runtime.label': '羊皮纸当前加载版本：',
+        'edit.desc': '在输入栏中使用羊皮纸右键菜单编辑纯文字草稿。',
+        'page.nativeHint': '按住 Shift 右键可打开原生菜单。在输入栏粘贴图片或文件时也可用 Ctrl+V。',
+        'edit.native': '原生菜单：Shift + 右键',
+        'edit.pasteFailed': '未能粘贴文字，请按 Ctrl+V 或用 Shift + 右键打开原生菜单。',
+        'edit.historyUnchanged': '未检测到文字变化，可能没有可用的编辑记录。',
+        'edit.failed': '命令未执行，请按住 Shift 右键使用原生菜单。',
+        'edit.undo': '撤销', 'edit.redo': '重做', 'edit.cut': '剪切', 'edit.copy': '复制',
+        'edit.paste': '粘贴', 'edit.selectAll': '全选',
+        'copy.title': '正文选区复制菜单',
+        'copy.desc': '选中聊天正文后，右键显示羊皮纸样式的「复制」菜单。',
+        'copy.action': '复制',
+        'copy.failed': '复制未成功，请检查选区后按 Ctrl+C。',
         'setting.whale.title': '首页鲸鱼动画',
-        'setting.whale.desc': '新会话页的空白处被点击时，会播放一只由代码文字拼成的鲸鱼。关掉后空白处不再出现这层装饰。',
+        'setting.whale.desc': '点击新会话页的空白处，播放由代码字符组成的鲸鱼动画。',
         'setting.folder.title': '打开工作区文件夹按钮',
-        'setting.folder.desc': '在会话标题栏右侧加一个文件夹按钮，用系统文件资源管理器打开当前工作区。DSH 0.2.2 把这个入口收进了「⋯」菜单，打开后这里补回一个直达按钮。',
+        'setting.folder.desc': '在会话标题栏显示按钮，点击可在文件资源管理器中打开当前工作区。',
         'setting.codeItalic.title': '代码块斜体',
-        'setting.codeItalic.desc': '羊皮纸的排版会把代码块正文做成斜体。换成等宽字体后斜体常常显得发飘，关掉这个开关即可让代码正立。',
+        'setting.codeItalic.desc': '用斜体显示代码块正文，关闭后恢复正体。',
         'openFolder.hint': '在文件资源管理器中打开工作区',
       },
     };
@@ -1745,28 +2063,16 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
           try {
             fiber = ctx.inject(['slots', 'locale'], (seat) => {
               folderSeat = seat;
-              // Two preference rows in Settings → General (scope root, so no page
-              // of their own: both are one switch, and the General column is where
-              // the shipped preference rows live).
               seat.effect(() => seat.locale.register(NS, PREF_COPY), 'parchment: preference copy');
-              seat.effect(() => seat.slots.inject('settings.general.item', () => seat.slots.register({
-                name: 'settings.general.item',
-                id: 'parchment-home-whale',
-                order: 30,
-                locale: NS,
-              }, HomeWhaleSetting)), 'parchment: whale preference row');
-              seat.effect(() => seat.slots.inject('settings.general.item', () => seat.slots.register({
-                name: 'settings.general.item',
-                id: 'parchment-open-folder',
-                order: 31,
-                locale: NS,
-              }, OpenFolderSetting)), 'parchment: folder preference row');
-              seat.effect(() => seat.slots.inject('settings.general.item', () => seat.slots.register({
-                name: 'settings.general.item',
-                id: 'parchment-code-italic',
-                order: 12,
-                locale: NS,
-              }, CodeItalicSetting)), 'parchment: code italic preference row');
+              const title = () => seat.locale.bind(NS)('page.title');
+              for (const [name, component] of [['settings.section', ParchmentSettings], ['settings.section.icon', ScrollIcon]]) {
+                seat.effect(() => seat.slots.inject(name, () => seat.slots.register({
+                  name, id: SOURCE, order: 60, label: title, locale: NS,
+                }, component)), 'parchment: ' + name);
+              }
+              seat.effect(() => seat.slots.inject('shell.overlay', () => seat.slots.register({
+                name: 'shell.overlay', id: 'parchment-selection-copy', order: 0, locale: NS,
+              }, TrialOverlay)), 'parchment: chat menus');
               // The shortcut rides the session utilities seat next to the price
               // chip; it renders nothing while the preference is off.
               seat.effect(() => seat.slots.inject('conversation.session.header.utilities', () => seat.slots.register({
@@ -1791,6 +2097,7 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
         SOURCE, LIGHT, DARK, TYPE, TOKENS, STYLE_CSS, toPairs, paintAccents,
         PREF_KEY, PREF_DEFAULTS, HIDE_WHALE_ATTR, UPRIGHT_CODE_ATTR,
         snapshotPrefs, subscribePrefs, loadPrefs, setPref, applyPrefs,
+        composerGesture, editItems, pasteDraft, setComposerTrial, setTrial, trialSnapshot,
       },
     };
   },
