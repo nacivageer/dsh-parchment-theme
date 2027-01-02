@@ -118,7 +118,11 @@ const plan = plugin.__parchment.presetPlan(presetRows,presetLabels,key => key);
 assert.deepEqual(plan.map(p => [p.id,p.built]), [['standard',true],['chat',false]]);
 assert.equal(plan[1].default,true);
 assert.equal(plugin.__parchment.presetPlan(presetRows,presetLabels.slice().reverse(),key => key),null);
-assert.ok(css.includes('open-in-app/icon/explorer'));
+// Both the mask and the native image must match through the contextMenu.icon outlet.
+const explorerImage = 'img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"])';
+const menuIcon = 'body [role=menuitem] [class$="_itemIcon"]';
+assert.ok(installedCss.includes(`${menuIcon}:has(${explorerImage}){`), 'paint Explorer even when the image is nested inside a slot');
+assert.ok(installedCss.includes(`${menuIcon} ${explorerImage}{opacity:0}`), 'hide only the nested Explorer bitmap');
 assert.ok(!css.includes('img[src*="open-in-app/icon/"]'));
 // Let the host size the scrollable rows, without shrinking their titles.
 for (const [row, size] of [['projectRow', 18], ['sessionRow', 16]]) {
@@ -322,11 +326,12 @@ assert.match(
   /linear-gradient\(90deg,#b78472 0%,#af804a 50%,#bb956c 90%,#bb956c 100%\)/,
   'the dark account label gets its own gradient',
 );
-assert.match(
-  css,
-  /body\[data-ds-dark-theme\] \[class\*="GAkraW_sectionHeader"\]\{background:#5b4a2a;color:#e7c17b/,
-  'the dark workspace header uses the gold-on-brown palette',
-);
+const header = css.match(/body \[data-sidebar-workspace-header\]\{([^}]+)\}/)?.[1];
+assert.ok(header?.includes('border-radius:0') && header.includes('100% 100%') && header.includes('data:image/svg+xml'), 'workspace brush and edges share one fixed surface');
+assert.ok(css.includes('[data-sidebar-workspace-header]:has(>[class*="_searchSlot"])') && css.includes('margin-right:0!important'), 'expanded and collapsed workspace headers share the same right edge');
+assert.ok(/_searchExpanded"\]\{[^}]*border:0/.test(css), 'search uses the printed edges, not a second border');
+assert.ok(header.includes('background-color:#8e979b66') && !/(?:^|;)\s*(?:height|padding|border):/.test(header), 'translucent header preserves host toolbar geometry');
+assert.ok(/body\[data-ds-dark-theme\] \[data-sidebar-workspace-header\]\{[^}]*background-color:#5b4a2a66;color:#e7c17b/.test(css), 'night header keeps gold ink over a translucent wash');
 assert.match(
   css,
   /body:not\(\[data-ds-dark-theme\]\) \[class\*="_block"\]\:has\(\[data-code-block-banner\]\)[^{]*\{[^}]*border:1px solid #9d8f79/,

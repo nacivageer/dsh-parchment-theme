@@ -445,6 +445,24 @@ window.__ModuleLoader__.load({
       VUhOWa: 'DOUpOa', AnXs9G: 'VOzbGW', wtg9ga: 'hHd-Xa',
       V4vHZW: 'EvIC1a', U4oBDW: 'CFlEEG', GRgSLq: 'uV2eYG',
     };
+    // A repeatable dry brush, generated once. Stagger the bristles instead of
+    // cutting regular gaps across the entire stroke. No layout reads or timers.
+    function workspaceWash(ink) {
+      let seed = 763;
+      const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const paths = [];
+      for (let i = 0; i < 245; i++) {
+        const edge = i < 110;
+        const y = i < 55 ? rand() * 1.3 : edge ? 32 - rand() * 2.2 : 2 + rand() * 28;
+        const x = Math.round(rand() * 420 - 80);
+        const length = Math.round(16 + rand() ** 2 * (edge ? 185 : 132));
+        const opacity = rand() * (edge ? .25 : .075);
+        paths.push(`<path opacity="${opacity.toFixed(3)}" d="M${x} ${y.toFixed(1)}l${length} ${(rand() - .5).toFixed(1)}"/>`);
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 32" preserveAspectRatio="none" stroke="${ink}" stroke-width=".55">${paths.join('')}</svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    }
+    const workspaceBar = '[data-sidebar-workspace-header]:has(>[class*="_searchSlot"])';
     const STYLE_CSS = `
 body [class*="wtg9ga_root"]{font-size:17px}
 body [class*="wtg9ga_panelTitle"]{font-size:18px;font-family:"寒蝉活宋体_復","寒蝉活宋体_復 Bold",serif;font-weight:500}
@@ -506,8 +524,46 @@ html[data-parchment-upright-code] body [class*="_block"]:has([data-code-block-ba
 body [class*="_sessionRow"] [class*="_time"]{font-size:13px;line-height:20px}
 body[data-ds-dark-theme] [class*="_projectRow"]{background:#29231c}
 body[data-ds-dark-theme] [class*="_projectRow"]:hover{background:#322b23}
-body [class*="GAkraW_sectionHeader"]{background:#8e979b;border-radius:8px;color:#26333a;--dsw-alias-label-secondary:#26333a;--dsw-alias-label-tertiary:#33424a;font-weight:600;font-family:"思源宋体 CN SemiBold","Parchment Song","思源宋体 CN",serif;letter-spacing:.04em}
-body[data-ds-dark-theme] [class*="GAkraW_sectionHeader"]{background:#5b4a2a;color:#e7c17b;--dsw-alias-label-primary:#e7c17b;--dsw-alias-label-secondary:#e7c17b;--dsw-alias-label-tertiary:#e7c17b;--dsw-alias-menu-icon:#e7c17b}
+/* One stationary paper strip for both the title and search. */
+body [data-sidebar-workspace-header]{
+  background:${workspaceWash('#344e59')} center / 100% 100% no-repeat;
+  background-color:#8e979b66;color:#26333a;border-radius:0;
+  --dsw-alias-label-secondary:#26333a;--dsw-alias-label-tertiary:#33424a;font-weight:600;font-family:"思源宋体 CN SemiBold","Parchment Song","思源宋体 CN",serif;letter-spacing:.04em
+}
+body[data-ds-dark-theme] [data-sidebar-workspace-header]{
+  background-image:${workspaceWash('#e7c17b')};
+  background-color:#5b4a2a66;color:#e7c17b;--dsw-alias-label-primary:#e7c17b;--dsw-alias-label-secondary:#e7c17b;--dsw-alias-label-tertiary:#e7c17b;--dsw-alias-menu-icon:#e7c17b
+}
+/* Override the host's -4px closed margin and horizontal flex transitions.
+   Keep the hidden title/actions in flow, overlay only the expanded search. */
+body ${workspaceBar}{
+  position:relative;margin-right:0!important;padding-inline:var(--dsh-sidebar-row-padding,12px) 1px!important;
+  gap:4px!important;transition:none!important
+}
+body ${workspaceBar}>[class*="_sectionLabel"]{text-overflow:ellipsis;max-width:45%;margin-right:0}
+body ${workspaceBar}>[class*="_headerActionsHidden"]:not([class*="_headerActionList"]){max-width:60px}
+body ${workspaceBar}>:is([class*="_sectionLabel"],[class*="_headerActions"]){
+  transform:none;transition:opacity 80ms ease 70ms,transform 100ms ease-out 60ms,visibility 0s 60ms
+}
+body ${workspaceBar}>:is([class*="_sectionLabelHidden"],[class*="_headerActionsHidden"]){
+  transform:translateY(3px);pointer-events:none;transition:opacity 65ms ease-out,transform 75ms ease-out,visibility 0s 75ms
+}
+body ${workspaceBar}>[class*="_searchSlot"],body ${workspaceBar} [class$="_searchInput"],body ${workspaceBar} [class*="_search"]:has(>[aria-expanded]){transition:none}
+body ${workspaceBar}>[class*="_searchSlotExpanded"]{max-width:28px}
+body ${workspaceBar} [class*="_searchExpanded"]{border:0;border-radius:0;background:transparent;height:100%;position:absolute;inset:0 4px;width:auto;z-index:1}
+body ${workspaceBar} [class$="_searchInput"]{color:inherit;background:transparent}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes parchment-search-drop{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+  body ${workspaceBar} [class*="_searchExpanded"]{animation:parchment-search-drop 105ms ease-out 55ms backwards}
+  body ${workspaceBar} [class*="_searchExpanded"] [class$="_searchInput"]{animation:parchment-search-drop 75ms ease-out 85ms backwards}
+  /* The same search button moves between slots. Hide it during the jump
+     back to the toolbar, then reveal it alongside the other controls. */
+  @keyframes parchment-search-return{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  body ${workspaceBar}>[class*="_searchSlot"]:not([class*="_searchSlotExpanded"]) [class$="_searchButton"]{animation:parchment-search-return 90ms ease-out 65ms backwards}
+}
+@media (prefers-reduced-motion:reduce){
+  body ${workspaceBar}>:is([class*="_sectionLabel"],[class*="_headerActions"]){transition:none;transform:none}
+}
 body [class*="p2k40q_hero"]{color:#a7987f}
 body[data-ds-dark-theme] [class*="p2k40q_hero"]{color:#6a5b46}
 /* New-session hero: the headline takes the display face used by section
@@ -837,12 +893,13 @@ body[data-ds-dark-theme] [role="tooltip"]{border:1px solid #e2dacc40;box-shadow:
    live here; 0.2.2 renders the stuck bubble at coordinates that are not 0, so
    the guard stopped matching anything and only suggested the case was covered.
    Removed deliberately: the fix belongs upstream, in the tooltip component. */
-/* Session Open With: only Explorer's directory icon, not file associations. */
-body [role=menuitem] .i9XceG_itemIcon:has(>img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"])){
+/* Open With: contextMenu.icon may wrap the image in a display:contents slot.
+   Match the Explorer directory route only, regardless of wrapper depth. */
+body [role=menuitem] [class$="_itemIcon"]:has(img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"])){
   background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M2 4.6A1.6 1.6 0 0 1 3.6 3h2.06c.42 0 .82.17 1.12.47l.74.74c.3.3.7.47 1.12.47h3.76A1.6 1.6 0 0 1 14 6.28v5.12A1.6 1.6 0 0 1 12.4 13H3.6A1.6 1.6 0 0 1 2 11.4V4.6Z' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-body [role=menuitem] .i9XceG_itemIcon>img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"]){opacity:0}
+body [role=menuitem] [class$="_itemIcon"] img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"]){opacity:0}
 body [data-parchment-presets]{width:min(310px,calc(100vw - 40px));max-width:100%}
 body [data-parchment-group]::before{display:block;content:attr(data-parchment-group);padding:5px 9px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;background:#91673110}
 body [data-parchment-group]:not(:first-child)::before{margin-top:5px;border-top:1px solid #92765140}
