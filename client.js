@@ -790,6 +790,29 @@ body[data-ds-dark-theme] [role="tooltip"]{border:1px solid #e2dacc40;box-shadow:
    live here; 0.2.2 renders the stuck bubble at coordinates that are not 0, so
    the guard stopped matching anything and only suggested the case was covered.
    Removed deliberately: the fix belongs upstream, in the tooltip component. */
+/* Session Open With: only Explorer's directory icon, not file associations. */
+body [role=menuitem] .i9XceG_itemIcon:has(>img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"])){
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M2 4.6A1.6 1.6 0 0 1 3.6 3h2.06c.42 0 .82.17 1.12.47l.74.74c.3.3.7.47 1.12.47h3.76A1.6 1.6 0 0 1 14 6.28v5.12A1.6 1.6 0 0 1 12.4 13H3.6A1.6 1.6 0 0 1 2 11.4V4.6Z' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+body [role=menuitem] .i9XceG_itemIcon>img:is([src="open-in-app/icon/explorer"],[src$="/open-in-app/icon/explorer"]){opacity:0}
+body [data-parchment-presets]{width:min(310px,calc(100vw - 40px));max-width:100%}
+body [data-parchment-group]::before{display:block;content:attr(data-parchment-group);padding:5px 9px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;background:#91673110}
+body [data-parchment-group]:not(:first-child)::before{margin-top:5px;border-top:1px solid #92765140}
+body [data-parchment-presets] .i9XceG_item{min-height:35px}
+body [data-parchment-presets] .i9XceG_itemLabel{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+body [data-parchment-presets] .i9XceG_itemLabel[data-parchment-default]::after{content:attr(data-parchment-default);font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary);border:1px solid #96704344;border-radius:4px;padding:0 4px}
+body [data-parchment-presets] .i9XceG_item{column-gap:6px}
+body [data-parchment-presets] .i9XceG_item:not(:has(.i9XceG_check)){padding-inline-end:28px}
+body [data-parchment-presets] .i9XceG_item:has(.i9XceG_check){background-color:#a17a4124}
+body [data-parchment-presets] ._1k1NUG_item{flex:1;min-width:0;display:grid;grid-template-columns:18px minmax(4em,1fr) minmax(0,max-content);align-items:center;gap:7px;max-width:none}
+body [data-parchment-presets] ._1k1NUG_item::before{content:'';width:17px;height:17px;background:currentColor;mask:var(--parchment-whale) center/contain no-repeat}
+body [data-parchment-presets] [data-parchment-scroll]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round'%3E%3Crect x='2' y='2' width='16' height='3' rx='1.5'/%3E%3Crect x='2' y='15' width='16' height='3' rx='1.5'/%3E%3Cpath d='M4.5 5v10M15.5 5v10M8 8.5h4M8 11.5h2.5'/%3E%3C/svg%3E")}
+body [data-parchment-presets] ._1k1NUG_itemName{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+body [data-parchment-presets] ._1k1NUG_itemDesc{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body [data-parchment-presets] ._1k1NUG_item::after{content:attr(data-parchment-id);font:12px/18px Consolas,monospace;color:var(--dsw-alias-label-secondary);max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body [data-parchment-tip]{position:fixed;pointer-events:none;z-index:2147483646;max-width:min(300px,90vw);max-height:90vh;overflow:hidden;box-sizing:border-box;overflow-wrap:anywhere;background:#eee6d7;color:#392d22;padding:10px 14px;border:1px solid #94764b66;border-radius:9px;box-shadow:0 5px 16px #392d2226;font-size:14px;line-height:1.65}
+body[data-ds-dark-theme] [data-parchment-tip]{background:#39322b;color:#f2e3cb}
 /* Sidebar row menus (workspace ⋯, session ⋯) are the shared primitives list the
    account popup uses, but ship at 13px — fine print on a 17px sidebar. Size
    them only while the row's own trigger is open, so menus elsewhere keep the
@@ -1523,11 +1546,13 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
     let PrimitivesSwitch = null;
     let CopyMenu = null;
     let CopyIcon = null;
+    let whalePath;
     try {
       const primitives = require('@deepseek-ai/dsh-client-ui-primitives');
       PrimitivesSwitch = primitives?.Switch ?? null;
       CopyMenu = primitives?.Menu ?? null;
       CopyIcon = primitives?.IconCopyOutlineRegular ?? null;
+      whalePath = primitives?.FISH_LOGO_PATH;
     } catch {
       PrimitivesSwitch = null;
     }
@@ -1847,6 +1872,131 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
         h('rect', { x: 4, y: 17.5, width: 16, height: 4, rx: 2 }),
         h('path', { d: 'M2 4.5h2m16 0h2M2 19.5h2m16 0h2M6 6.5v11M18 6.5v11M9 10h6M9 14h4' }));
     }
+    // Match the registry's display rule: a named override owns its copy even
+    // when it reuses a shipped id. Never infer identity from a translated name alone.
+    function presetPlan(presets, visible, t) {
+      const keys = new Map([['standard','Standard'],['chat','Chat'],['ptc','Ptc'],['minimal','Minimal'],['cordis','Cordis']]);
+      const rows = presets.filter(p => p.broken === undefined).map(p => {
+        const key = p.name === undefined && keys.get(p.id);
+        return { id: p.id, built: !!key, default: p.isDefault,
+          name: key ? t('preset' + key + 'Name') : p.name ?? p.id,
+          desc: key ? t('preset' + key + 'Description') : p.description ?? t('noDescription') };
+      });
+      const options = rows.length === visible.length ? rows : rows.filter(p => !(p.built && ['ptc','minimal'].includes(p.id)));
+      if (options.length !== visible.length || options.some((p,i) => p.name !== visible[i].name || p.desc !== visible[i].desc)) return null;
+      return options;
+    }
+
+    function presetMenus(seat) {
+      if (!whalePath || typeof MutationObserver === 'undefined' || !document.body) return;
+      const trigger = 'button.m2hUqa_seat[aria-expanded=true]';
+      const item = '._1k1NUG_item';
+      let active, disposed = false;
+      const labels = {
+        zh:['自定义','内置','默认'], en:['Custom','Built-in','Default'], ja:['カスタム','組み込み','既定'],
+        es:['Personalizados','Integrados','Predeterminado'], fr:['Personnalisés','Intégrés','Par défaut'],
+        de:['Eigene','Integriert','Standard'], ru:['Пользовательские','Встроенные','По умолчанию'], pt:['Personalizados','Integrados','Padrão'],
+      };
+      function enhance(view, rows, plan) {
+        const copy = labels[document.documentElement.lang.split('-')[0]] ?? labels.en;
+        const tip = document.createElement('div');
+        tip.dataset.parchmentTip = ''; tip.setAttribute('aria-hidden','true');
+        const hide = () => tip.remove();
+        const show = e => {
+          const row = e.target.closest('button[role=menuitem]');
+          if (!row || !view.contains(row)) return hide();
+          const desc = row.querySelector('._1k1NUG_itemDesc');
+          if (!desc) return;
+          tip.textContent = desc.textContent;
+          document.body.append(tip);
+          const box = view.closest('[role=menu]').getBoundingClientRect(), rect = row.getBoundingClientRect();
+          const w = tip.offsetWidth, h = tip.offsetHeight;
+          let x = box.right + 8, y = rect.top + (rect.height - h) / 2;
+          if (x + w > innerWidth - 8) x = box.left - w - 8;
+          if (x < 8) {
+            x = Math.max(8, Math.min(rect.left, innerWidth - w - 8));
+            y = rect.bottom + h + 12 < innerHeight ? rect.bottom + 6 : rect.top - h - 6;
+          }
+          tip.style.left = x + 'px'; tip.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+        };
+        const ordered = rows.map((wrap,i) => ({wrap, p:plan[i]})).sort((a,b) => Number(a.p.built)-Number(b.p.built));
+        const focused = document.activeElement;
+        view.dataset.parchmentPresets = '';
+        view.style.setProperty('--parchment-whale', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23.16 17.04"><path fill-rule="evenodd" d="${whalePath}"/></svg>`)}")`);
+        // Native Menu enumerates buttons in DOM order for arrows, Home/End and Tab.
+        // Move only sibling wrappers; do not clone buttons or replace their handlers.
+        ordered.forEach(({wrap,p},i) => {
+          const cell = wrap.querySelector(item);
+          if (!i || ordered[i-1].p.built !== p.built) wrap.dataset.parchmentGroup = copy[Number(p.built)];
+          cell.toggleAttribute('data-parchment-scroll',!p.built);
+          cell.dataset.parchmentId = p.id;
+          if (p.default) cell.parentElement.dataset.parchmentDefault = copy[2];
+          if (view.children[i] !== wrap) view.insertBefore(wrap,view.children[i]);
+        });
+        const events = [['pointerover',show],['focusin',show],['pointerleave',hide],['focusout',hide],['scroll',hide]];
+        for (const [name,fn] of events) view.addEventListener(name,fn);
+        window.addEventListener('resize',hide);
+        if (view.contains(focused)) { focused.focus({preventScroll:true}); show({target:focused}); }
+        return () => {
+          hide(); window.removeEventListener('resize',hide);
+          for (const [name,fn] of events) view.removeEventListener(name,fn);
+          delete view.dataset.parchmentPresets; view.style.removeProperty('--parchment-whale');
+          rows.forEach((wrap,i) => {
+            delete wrap.dataset.parchmentGroup;
+            const cell = wrap.querySelector(item);
+            if (cell) { delete cell.dataset.parchmentScroll; delete cell.dataset.parchmentId; delete cell.parentElement.dataset.parchmentDefault; }
+            if (view.isConnected && wrap.parentNode === view && view.children[i] !== wrap) view.insertBefore(wrap,view.children[i]);
+          });
+        };
+      }
+      // Never reorder an already painted popup under the pointer. Warm the
+      // roster before opening; a cold or mismatched open stays native throughout.
+      let roster, pending, generation = 0;
+      function warm() {
+        if (disposed || pending) return;
+        const version = generation;
+        pending = Promise.resolve().then(() => seat.remote.agentPresets.list()).then(result => {
+          if (!disposed && version === generation && result.ok) roster = result.value.presets;
+        }).catch(() => {}).finally(() => { if (version === generation) pending = null; });
+      }
+      function invalidate() {
+        generation++; roster = pending = null; warm();
+      }
+      const offSettings = seat.remote.$on?.('settings/document-updated', ns => {
+        if (ns === 'agent-preset-registry') invalidate();
+      });
+      const offReset = seat.on?.('connection/reset', invalidate);
+      warm();
+      function scan() {
+        const anchor = document.querySelector(trigger);
+        const menus = anchor ? document.querySelectorAll('[role=menu] .i9XceG_viewport:has(._1k1NUG_item)') : [];
+        const view = menus.length === 1 ? menus[0] : null;
+        if (active && active.view === view && active.anchor === anchor) return;
+        active?.undo?.(); active = null;
+        if (!view) return;
+        const token = active = {view,anchor};
+        try {
+          if (!roster) return;
+          const rows = Array.from(view.children);
+          if (!rows.length || rows.some(r => !r.matches('.i9XceG_itemWrap') || !r.querySelector('button[role=menuitem] ._1k1NUG_item'))) return;
+          const visible = rows.map(r => ({name:r.querySelector('._1k1NUG_itemName')?.textContent,desc:r.querySelector('._1k1NUG_itemDesc')?.textContent}));
+          const plan = presetPlan(roster,visible,seat.locale.bind('settings.agentPreset'));
+          if (plan) token.undo = enhance(view,rows,plan);
+        } catch { /* A missing dictionary must not break native selection. */ }
+        finally { warm(); }
+      }
+      const observer = new MutationObserver(records => {
+        if (active && (!active.view.isConnected || !active.anchor.matches(trigger))) return scan();
+        for (const r of records) {
+          if (r.type === 'attributes' && r.target.matches('.m2hUqa_seat,.i9XceG_list')) return scan();
+          for (const n of r.addedNodes) if (n.nodeType === 1 && (n.matches(item) || n.querySelector(item))) return scan();
+        }
+      });
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-expanded','role']});
+      scan();
+      return () => { disposed = true; observer.disconnect(); offSettings?.(); offReset?.(); active?.undo?.(); };
+    }
+
     function ParchmentSettings({ t }) {
       const group = (key, ...rows) => h('section', null, h('h3', null, t(key)),
         h('div', { className: 'dsh-parchment-card' }, ...rows));
@@ -2084,6 +2234,12 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
           observer.observe(document.body, { childList: true, subtree: true, characterData: true });
           return () => observer.disconnect();
         }, 'parchment: accent marks');
+        if (whalePath && typeof MutationObserver !== 'undefined') ctx.effect(() => {
+          const fiber = ctx.inject(['remote','remote:agentPresets','locale'], seat => {
+            seat.effect(() => presetMenus(seat), 'parchment: new session presets');
+          });
+          return () => fiber?.dispose?.();
+        }, 'parchment: preset service');
         // The settings and header seats arrive with the UI services. They are
         // requested lazily instead of in `inject` because this bundle is
         // `immediately: true` (stage-one prefetch): a hard dependency on a
@@ -2126,7 +2282,7 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
       },
       /** Test seam: palettes, pair builder, layer id, stylesheet, the accent painter and the preference store. */
       __parchment: {
-        SOURCE, LIGHT, DARK, TYPE, TOKENS, STYLE_CSS, toPairs, paintAccents,
+        SOURCE, LIGHT, DARK, TYPE, TOKENS, STYLE_CSS, toPairs, paintAccents, presetPlan,
         PREF_KEY, PREF_DEFAULTS, HIDE_WHALE_ATTR, UPRIGHT_CODE_ATTR,
         snapshotPrefs, subscribePrefs, loadPrefs, setPref, applyPrefs,
         composerGesture, editItems, pasteDraft, setComposerTrial, setTrial, trialSnapshot,

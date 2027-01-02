@@ -105,6 +105,15 @@ for (const [name, modes] of Object.entries(layer.tokens)) {
 
 assert.equal(appended.length, 1, 'exactly one stylesheet should be injected');
 const css = appended[0].textContent;
+// Never give a translated host label the wrong id when developer tools hide rows.
+const presetRows = [{id:'standard'}, {id:'ptc'}, {id:'chat',name:'Personal',description:'Mine',isDefault:true}, {id:'bad',broken:'error'}];
+const presetLabels = [{name:'presetStandardName',desc:'presetStandardDescription'}, {name:'Personal',desc:'Mine'}];
+const plan = plugin.__parchment.presetPlan(presetRows,presetLabels,key => key);
+assert.deepEqual(plan.map(p => [p.id,p.built]), [['standard',true],['chat',false]]);
+assert.equal(plan[1].default,true);
+assert.equal(plugin.__parchment.presetPlan(presetRows,presetLabels.slice().reverse(),key => key),null);
+assert.ok(css.includes('open-in-app/icon/explorer'));
+assert.ok(!css.includes('img[src*="open-in-app/icon/"]'));
 // Let the host size the scrollable rows, without shrinking their titles.
 for (const [row, size] of [['projectRow', 18], ['sessionRow', 16]]) {
   const selector = `[class*="_${row}"]`;
