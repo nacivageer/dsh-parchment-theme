@@ -176,6 +176,8 @@ for (const effect of ['parchment-flip', 'parchment-sand']) {
   const rule = css.split('}').find(part => part.includes(`animation:${effect} `));
   assert.ok(rule?.includes('_sessionRow') && rule.includes('_hoverStatus') && rule.includes('_indicator') && rule.includes('[data-state="ongoing"]'), `${effect} must cover both session surfaces and the updater`);
 }
+assert.ok(css.includes('[data-phase="connecting"]') && css.includes('[data-phase="disconnected"]') && css.includes('[role="status"]'), 'account connection states share the update stamp');
+assert.ok(css.includes('>[class$="_icon"]>[data-state="ongoing"]'), 'the account reconnect spinner becomes the shared hourglass');
 assert.ok(/@media\(prefers-reduced-motion:reduce\)\{[^{}]*_indicator[^{}]*_hoverStatus[^{}]*::after\{animation:none\}/.test(css), 'stop both flip and sand in reduced motion');
 for (const [alias, light, dark] of [
   ['state-success-primary', '#4c7a5a', '#9da383'],

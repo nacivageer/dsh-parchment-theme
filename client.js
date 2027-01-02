@@ -412,7 +412,12 @@ window.__ModuleLoader__.load({
 }`;
     // Rows and the portalled hover card share StateDot, but so do unrelated loaders.
     const sessionSpinner = `:is(${sessionSlot},[class$="_hoverContent"]>[class$="_hoverStatus"])>[class$="_spinner"][data-state="ongoing"]`;
-    const busyHourglass = `:is(.VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner),${sessionSpinner})`;
+    // The account row swaps the update button for a reconnect button or a
+    // non-interactive recovery notice. Leave other ConnectionIndicators alone.
+    const connection = '.AnXs9G_triggerRow>:is(button[data-phase="connecting"],button[data-phase="disconnected"],div[role="status"])[class*="_indicator"]';
+    const stamp = `:is(button.VUhOWa_indicator,:where(${connection}))`;
+    const reconnectSpinner = `${connection}[data-phase="connecting"]>[class$="_icon"]>[data-state="ongoing"]`;
+    const busyHourglass = `:is(.VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner),${sessionSpinner},${reconnectSpinner})`;
     // A full revolution avoids a 180° reset racing the sand's painted frame.
     // Hold the sand in the same bulb across each turn; drain in reverse local
     // coordinates for the second half. The two ends of the loop are identical.
@@ -675,7 +680,7 @@ body[data-ds-dark-theme] [class*="AnXs9G_panel"] [class~="qgYWUG_card"]:has([dat
 body[data-ds-dark-theme] .VUhOWa_badge{--dsw-alias-brand-primary-new-colorprimary-new-color:var(--dsw-alias-state-business-primary)}
 @media (forced-colors:none){
   @font-face{font-family:ParchmentStamp;src:local('MaokenGlitchSerif-Regular');font-display:swap}
-  body button.VUhOWa_indicator{
+  body ${stamp}{
     --stamp-ink:#563315;--stamp-error:#923c2f;--stamp-sand:#975819;
     position:relative;isolation:isolate;background:transparent;border:0;border-radius:0;box-shadow:none;
     min-width:82px;max-width:calc(100% - 82px);height:auto;min-height:28px;padding:5px 12px;
@@ -683,13 +688,19 @@ body[data-ds-dark-theme] .VUhOWa_badge{--dsw-alias-brand-primary-new-colorprimar
     color:var(--stamp-ink);font:600 13px/1.25 ParchmentStamp,Georgia,'Yu Mincho',SimSun,serif;
     text-align:center;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
   }
-  body[data-ds-dark-theme] button.VUhOWa_indicator{--stamp-ink:#ffda98;--stamp-error:#efa48e;--stamp-sand:#eeb557}
-  body button.VUhOWa_indicator::before{
+  body[data-ds-dark-theme] ${stamp}{--stamp-ink:#ffda98;--stamp-error:#efa48e;--stamp-sand:#eeb557}
+  body ${stamp}::before{
     content:'';position:absolute;inset:2px 0;pointer-events:none;z-index:-1;
     border:5px solid transparent;border-image:${UPDATE_FRAME} 30 fill / 5px stretch;opacity:.58;
   }
-  body[data-ds-dark-theme] button.VUhOWa_indicator::before{filter:brightness(.49) sepia(.35) invert(.08);opacity:.86}
-  body button.VUhOWa_indicator>span:last-child{mask:${UPDATE_GRAIN} repeat;mask-size:210px 46px;text-shadow:0 0 .5px currentColor}
+  body[data-ds-dark-theme] ${stamp}::before{filter:brightness(.49) sepia(.35) invert(.08);opacity:.86}
+  body ${stamp}>span:last-child{mask:${UPDATE_GRAIN} repeat;mask-size:210px 46px;text-shadow:0 0 .5px currentColor}
+  body ${connection}{grid-template-columns:auto minmax(0,1fr);background:transparent}
+  body ${connection}>[class$="_label"]{text-align:center;min-width:0}
+  body ${connection}[data-phase="disconnected"]{color:var(--stamp-error)}
+  body ${connection}[role="status"]{color:#205332}
+  body[data-ds-dark-theme] ${connection}[role="status"]{color:#b8d5a3}
+  body ${connection}[data-phase]:hover::before{opacity:.95}
   body button.VUhOWa_indicator>.VUhOWa_icon:not(:has(.VUhOWa_spinner,.VUhOWa_errorDot)){display:none}
   body button.VUhOWa_indicator:has(.VUhOWa_spinner,.VUhOWa_errorDot){grid-template-columns:auto minmax(0,1fr)}
   body button.VUhOWa_indicator:has(.VUhOWa_errorDot){color:var(--stamp-error)}
@@ -701,7 +712,7 @@ body[data-ds-dark-theme] .VUhOWa_badge{--dsw-alias-brand-primary-new-colorprimar
   body ${sessionSpinner}{color:inherit;--stamp-sand:#975819}
   body[data-ds-dark-theme] ${sessionSpinner}{--stamp-sand:#eeb557}
   body .VUhOWa_indicator .VUhOWa_spinner,
-  body ${sessionSpinner}>:is([class$="_spinnerTrack"],[class$="_spinnerRotor"]){display:none;animation:none}
+  body :is(${sessionSpinner},${reconnectSpinner})>:is([class$="_spinnerTrack"],[class$="_spinnerRotor"]){display:none;animation:none}
   body ${busyHourglass}{position:relative;--parchment-cycle:4s;animation:parchment-flip var(--parchment-cycle) cubic-bezier(.55,0,.35,1) infinite}
   body ${busyHourglass}::before,
   body ${busyHourglass}::after{content:'';position:absolute;inset:0;pointer-events:none;background:currentColor}
