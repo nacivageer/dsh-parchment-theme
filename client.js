@@ -410,6 +410,36 @@ window.__ModuleLoader__.load({
   background:var(--parchment-${state});
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='${stroke}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${path}'/%3E%3C/svg%3E") center/contain no-repeat;
 }`;
+    // Rows and the portalled hover card share StateDot, but so do unrelated loaders.
+    const sessionSpinner = `:is(${sessionSlot},[class$="_hoverContent"]>[class$="_hoverStatus"])>[class$="_spinner"][data-state="ongoing"]`;
+    const busyHourglass = `:is(.VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner),${sessionSpinner})`;
+    // A full revolution avoids a 180° reset racing the sand's painted frame.
+    // Hold the sand in the same bulb across each turn; drain in reverse local
+    // coordinates for the second half. The two ends of the loop are identical.
+    const invertSand = points => [5,4,3,2,1,0,7,6].map(i => [points[i][0], 100 - points[i][1]]);
+    const sandShape = points => `polygon(${points.map(([x,y]) => `${x}% ${y}%`).join(',')})`;
+    const fullBulb = [[33,20],[67,20],[50,45],[50,55],[50,55],[50,55],[50,55],[50,45]];
+    const lowerFull = invertSand(fullBulb);
+    const drain = [
+      [0, fullBulb],
+      [6, [[34,22],[66,22],[53,45],[53,78],[55,80],[45,80],[47,78],[47,45]]],
+      [18, [[38,27],[62,27],[53,45],[53,66],[62,80],[38,80],[47,66],[47,45]]],
+      [28, [[44,36],[56,36],[53,45],[53,58],[66,80],[34,80],[47,58],[47,45]]],
+      [32, lowerFull],
+    ];
+    const sandFrames = [
+      ...drain.map(([time, points]) => `${time}%{clip-path:${sandShape(points)}}`),
+      `36%{clip-path:${sandShape(lowerFull)}}`,
+      ...drain.map(([time, points]) => `${time + 50}%{clip-path:${sandShape(invertSand(points))}}`),
+      `86%{clip-path:${sandShape(fullBulb)}}`,
+      `100%{clip-path:${sandShape(fullBulb)}}`,
+    ].join('\n');
+    // CSS Modules changed prefixes in both 0.4.1 alphas. Alias exact class
+    // selectors in place so :not(), :has() and the cascade keep their meaning.
+    const moduleAliases = {
+      VUhOWa: 'DOUpOa', AnXs9G: 'VOzbGW', wtg9ga: 'hHd-Xa',
+      V4vHZW: 'EvIC1a', U4oBDW: 'CFlEEG', GRgSLq: 'uV2eYG',
+    };
     const STYLE_CSS = `
 body [class*="wtg9ga_root"]{font-size:17px}
 body [class*="wtg9ga_panelTitle"]{font-size:18px;font-family:"寒蝉活宋体_復","寒蝉活宋体_復 Bold",serif;font-weight:500}
@@ -666,26 +696,32 @@ body[data-ds-dark-theme] .VUhOWa_badge{--dsw-alias-brand-primary-new-colorprimar
   body button.VUhOWa_indicator[aria-disabled=true]{opacity:.88}
   body button.VUhOWa_indicator[aria-disabled=false]:hover::before{opacity:.9}
   body button.VUhOWa_indicator:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
-  /* Rotate the icon wrapper, not the button or the live percentage. */
-  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner){position:relative;width:16px;height:16px;animation:parchment-flip 2s infinite}
-  body .VUhOWa_indicator .VUhOWa_spinner{display:none;animation:none}
-  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner)::before,
-  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner)::after{content:'';position:absolute;inset:0;pointer-events:none;background:currentColor}
-  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner)::before{
+  /* Keep the session's 14px box and the update button's 16px box. */
+  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner){width:16px;height:16px}
+  body ${sessionSpinner}{color:inherit;--stamp-sand:#975819}
+  body[data-ds-dark-theme] ${sessionSpinner}{--stamp-sand:#eeb557}
+  body .VUhOWa_indicator .VUhOWa_spinner,
+  body ${sessionSpinner}>:is([class$="_spinnerTrack"],[class$="_spinnerRotor"]){display:none;animation:none}
+  body ${busyHourglass}{position:relative;--parchment-cycle:4s;animation:parchment-flip var(--parchment-cycle) cubic-bezier(.55,0,.35,1) infinite}
+  body ${busyHourglass}::before,
+  body ${busyHourglass}::after{content:'';position:absolute;inset:0;pointer-events:none;background:currentColor}
+  body ${busyHourglass}::before{
     mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black'%3E%3Cpath d='M4 1.7H16M4 18.3H16' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M5.3 2Q5.3 7 9.4 10Q5.3 13 5.3 18M14.7 2Q14.7 7 10.6 10Q14.7 13 14.7 18' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
   }
-  body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner)::after{
-    background:var(--stamp-sand);clip-path:polygon(33% 20%,67% 20%,50% 45%,50% 80%,50% 80%,50% 80%,50% 80%,50% 45%);
-    animation:parchment-sand 2s linear infinite;
+  body ${busyHourglass}::after{
+    background:var(--stamp-sand);clip-path:${sandShape(fullBulb)};
+    animation:parchment-sand var(--parchment-cycle) linear infinite;
   }
-  @keyframes parchment-flip{0%,75%{transform:rotate(0);animation-timing-function:cubic-bezier(.55,0,.35,1)}100%{transform:rotate(180deg)}}
+  @keyframes parchment-flip{
+    0%,36%{transform:rotate(0deg)}
+    50%,86%{transform:rotate(180deg)}
+    100%{transform:rotate(360deg)}
+  }
   @keyframes parchment-sand{
-    5%{clip-path:polygon(34% 22%,66% 22%,53% 45%,53% 79%,54% 80%,46% 80%,47% 79%,47% 45%)}
-    70%{clip-path:polygon(47% 43%,53% 43%,53% 45%,53% 57%,66% 80%,34% 80%,47% 57%,47% 45%)}
-    75%,100%{clip-path:polygon(50% 45%,50% 45%,50% 45%,50% 55%,67% 80%,33% 80%,50% 55%,50% 45%)}
+    ${sandFrames}
   }
   @media(prefers-reduced-motion:reduce){
-    body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner),body .VUhOWa_indicator .VUhOWa_icon:has(.VUhOWa_spinner)::after{animation:none}
+    body ${busyHourglass},body ${busyHourglass}::after{animation:none}
   }
 }
 /* Keep status text clearer than large pigment fills. Scope overrides to the
@@ -1434,7 +1470,11 @@ body[data-ds-dark-theme] .dsh-parchment-switch[data-on]{background:#a08c62;borde
 .dsh-parchment-openFolder{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 2px;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 @media (hover:hover){.dsh-parchment-openFolder:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}}
 .dsh-parchment-openFolder svg{display:block;width:16px;height:16px}
-`;
+`.replace(/\.([\w-]{6})_[\w-]+|\[class\*="([\w-]{6})_[\w-]+"\]/g, (selector, direct, attribute) => {
+      const prefix = direct ?? attribute;
+      const alias = moduleAliases[prefix];
+      return alias ? `:is(${selector},${selector.replace(prefix, alias)})` : selector;
+    });
 
     /**
      * Fold the palettes into the `{ light, dark }` pairs overrideTokens wants.

@@ -104,7 +104,13 @@ for (const [name, modes] of Object.entries(layer.tokens)) {
 }
 
 assert.equal(appended.length, 1, 'exactly one stylesheet should be injected');
-const css = appended[0].textContent;
+const installedCss = appended[0].textContent;
+// Check both compiled module names in the actual sheet, then run the existing
+// selector contracts against the original branch of each alias.
+for (const [current, next] of [['VUhOWa_indicator','DOUpOa_indicator'], ['AnXs9G_panel','VOzbGW_panel'], ['wtg9ga_newSessionContent','hHd-Xa_newSessionContent'], ['V4vHZW_older','EvIC1a_older'], ['U4oBDW_action','CFlEEG_action'], ['GRgSLq_add','uV2eYG_add']]) {
+  assert.ok(installedCss.includes(current) && installedCss.includes(next), `missing compatible styles for ${next}`);
+}
+const css = installedCss.replace(/:is\((\.[\w-]+|\[class\*="[\w-]+"\]),(?:\.[\w-]+|\[class\*="[\w-]+"\])\)/g, (all, first) => /(?:VUhOWa|AnXs9G|wtg9ga|V4vHZW|U4oBDW|GRgSLq)_/.test(first) ? first : all);
 // Never give a translated host label the wrong id when developer tools hide rows.
 const presetRows = [{id:'standard'}, {id:'ptc'}, {id:'chat',name:'Personal',description:'Mine',isDefault:true}, {id:'bad',broken:'error'}];
 const presetLabels = [{name:'presetStandardName',desc:'presetStandardDescription'}, {name:'Personal',desc:'Mine'}];
@@ -165,7 +171,12 @@ for (const [asset, prop] of [['frame', 'border-image'], ['grain', 'mask']]) {
   assert.ok(css.includes(`${prop}:url("data:image/webp;base64,${bytes.toString('base64')}")`), `${asset} must match the artwork`);
 }
 assert.ok(css.includes('.VUhOWa_icon:has(.VUhOWa_spinner)'));
-assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\s*body \.VUhOWa_indicator [^{]+\{animation:none\}/);
+// The session row and its portal card use the updater's flip and falling sand.
+for (const effect of ['parchment-flip', 'parchment-sand']) {
+  const rule = css.split('}').find(part => part.includes(`animation:${effect} `));
+  assert.ok(rule?.includes('_sessionRow') && rule.includes('_hoverStatus') && rule.includes('_indicator') && rule.includes('[data-state="ongoing"]'), `${effect} must cover both session surfaces and the updater`);
+}
+assert.ok(/@media\(prefers-reduced-motion:reduce\)\{[^{}]*_indicator[^{}]*_hoverStatus[^{}]*::after\{animation:none\}/.test(css), 'stop both flip and sand in reduced motion');
 for (const [alias, light, dark] of [
   ['state-success-primary', '#4c7a5a', '#9da383'],
   ['state-business-primary', '#4a6172', '#c4ae88'],
@@ -1290,4 +1301,4 @@ for (const lang of ['zh', 'en']) {
 assert.ok(dictionaries[0].dict.zh['setting.whale.title'], 'the whale row has zh copy');
 assert.ok(dictionaries[0].dict.en['setting.folder.desc'], 'the folder row has en copy');
 
-console.log(`smoke ok: ${names.length} tokens, stylesheet ${css.length} chars`);
+console.log(`smoke ok: ${names.length} tokens, stylesheet ${installedCss.length} chars`);
