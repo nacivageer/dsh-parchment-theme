@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     const SOURCE = 'dsh-parchment-theme';
     // Ship the stamp with the executing factory, never fetch it from disk or storage.
     // Increment the trial revision when changing either experimental menu.
-    const RUNTIME_STAMP = 'v0.1.30 · menu-r5';
+    const RUNTIME_STAMP = 'v0.1.31 · menu-r5';
     function RuntimeVersion({ t }) {
       return h('div', { className: 'dsh-parchment-setting' },
         h('div', { className: 'dsh-parchment-settingDesc' }, t('runtime.label'), ' ', RUNTIME_STAMP));

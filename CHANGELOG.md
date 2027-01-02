@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.31 — 2027-01-02
+
+- 新会话菜单按自定义、内置分组，显示预设 ID 和默认标记，悬停或聚焦查看说明。预读清单，避免打开后跳动。
+- 新增羊皮纸设置页，可分别开启正文选区复制菜单和输入栏编辑菜单。两项默认关闭。
+- 桌面更新纸签适配多语言、实时进度和错误提示，忙碌时显示翻转沙漏。
+- 侧栏和搜索结果用不同形状区分会话状态，文件资源管理器改用线框图标。
+
+### English
+
+- The new-session picker groups custom presets first, shows IDs and the default, and reveals details on hover or focus. Preloading avoids reordering an open menu.
+- Parchment settings offer separate opt-in menus for copying chat selections and editing drafts.
+- Desktop update stamps follow the host language, progress and errors, with an animated hourglass while busy.
+- Session states use distinct shapes in the sidebar and search results. File Explorer uses an outline icon.
+
 ## v0.1.30 — 2027-01-01
 
 - 中文桌面端的「新版本」提示改为深浅两款纸签。下载进度、重试和重启等状态仍显示原有文字。
