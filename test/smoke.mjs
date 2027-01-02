@@ -149,15 +149,14 @@ for (const mode of ['light', 'dark']) {
   }
 }
 // The desktop indicator reuses its button for progress, retry and restart.
-const slip = 'button.VUhOWa_indicator[aria-label="新版本"][aria-disabled="false"]';
-assert.ok(css.includes(`${slip}>span{display:none}`));
+assert.ok(!css.includes('.VUhOWa_indicator[aria-label='), 'never select a translated label');
 assert.ok(!css.includes('.VUhOWa_indicator>span{display:none}'));
-for (const mode of ['light', 'dark']) {
-  const bytes = readFileSync(path.join(here, '..', 'assets', `update-${mode}.webp`));
-  const selector = (mode === 'dark' ? 'body[data-ds-dark-theme] ' : 'body ') + slip;
-  const rule = css.split(selector + '{')[1]?.split('}')[0];
-  assert.ok(rule?.includes(`data:image/webp;base64,${bytes.toString('base64')}`), `${mode} slip must match the artwork`);
+for (const [asset, prop] of [['frame', 'border-image'], ['grain', 'mask']]) {
+  const bytes = readFileSync(path.join(here, '..', 'assets', `update-${asset}.webp`));
+  assert.ok(css.includes(`${prop}:url("data:image/webp;base64,${bytes.toString('base64')}")`), `${asset} must match the artwork`);
 }
+assert.ok(css.includes('.VUhOWa_icon:has(.VUhOWa_spinner)'));
+assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\s*body \.VUhOWa_indicator [^{]+\{animation:none\}/);
 for (const [alias, light, dark] of [
   ['state-success-primary', '#4c7a5a', '#9da383'],
   ['state-business-primary', '#4a6172', '#c4ae88'],
