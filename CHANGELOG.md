@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.32 — 2027-01-03
+
+- 侧栏会话、搜索结果和悬浮卡片的运行状态改用翻转沙漏，修复翻转后沙粒闪回底部的问题。
+- 账号旁的连接提示沿用更新印章样式，重新连接时显示沙漏。
+- 工作区栏改用淡干刷底纹。展开搜索时底纹和边缘固定，栏内内容纵向淡入，支持减少动态效果。
+- 修复「在应用中打开」子菜单的文件资源管理器线框图标。为 DSH 0.4.1-alpha.1 和 alpha.2 的部分界面样式预先适配，尚未在这两个版本上完整实测。
+
+### English
+
+- Running sessions in the sidebar, search results and hover cards now share the update hourglass. Sand no longer jumps back to the bottom after a flip.
+- Connection notices beside the account use the update stamp style, with an hourglass during reconnection.
+- Workspace search fades in vertically over a stationary dry-brush background and respects reduced motion.
+- Restored the File Explorer outline icon in the Open With submenu. Added preliminary styling support for DSH 0.4.1-alpha.1 and alpha.2; full runtime testing on those builds is pending.
+
 ## v0.1.31 — 2027-01-02
 
 - 新会话菜单按自定义、内置分组，显示预设 ID 和默认标记，悬停或聚焦查看说明。预读清单，避免打开后跳动。
